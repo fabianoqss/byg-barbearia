@@ -1,0 +1,121 @@
+package br.com.byg.barbershop.security.config;
+
+import br.com.byg.barbershop.barber.controllers.BarberController;
+import br.com.byg.barbershop.barber.dto.request.BarberRequestDTO;
+import br.com.byg.barbershop.barber.dto.response.BarberResponseDTO;
+import br.com.byg.barbershop.barber.services.BarberService;
+import br.com.byg.barbershop.customer.controllers.CustomerController;
+import br.com.byg.barbershop.customer.dto.request.CustomerRequestDTO;
+import br.com.byg.barbershop.customer.dto.response.CustomerResponseDTO;
+import br.com.byg.barbershop.customer.services.CustomerService;
+import br.com.byg.barbershop.security.handlers.LoginFailureHandler;
+import br.com.byg.barbershop.security.handlers.LoginSuccessHandler;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
+import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+import java.time.LocalDate;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.then;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@WebMvcTest({CustomerController.class, BarberController.class})
+@Import({SecurityConfig.class, LoginSuccessHandler.class, LoginFailureHandler.class})
+@ImportAutoConfiguration(JacksonAutoConfiguration.class)
+@TestPropertySource(properties = "byg.security.remember-me.key=test-key")
+class SecurityConfigAuthorizationTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockitoBean
+    private CustomerService customerService;
+
+    @MockitoBean
+    private BarberService barberService;
+
+    @MockitoBean
+    private UserDetailsService userDetailsService;
+
+    @Test
+    void shouldReturnUnauthorizedWhenAnonymousUserPostsBarber() throws Exception {
+        mockMvc.perform(postBarber().with(csrf()))
+                .andExpect(status().isUnauthorized());
+
+        then(barberService).shouldHaveNoInteractions();
+    }
+
+    @Test
+    void shouldReturnForbiddenWhenCustomerPostsBarber() throws Exception {
+        mockMvc.perform(postBarber().with(user("customer").roles("CUSTOMER")).with(csrf()))
+                .andExpect(status().isForbidden());
+
+        then(barberService).shouldHaveNoInteractions();
+    }
+
+    @Test
+    void shouldReturnCreatedWhenBarberPostsBarberWithCsrf() throws Exception {
+        given(barberService.registerBarber(any(BarberRequestDTO.class)))
+                .willReturn(new BarberResponseDTO(1L, "Ana Souza", "11912345678", "ana@email.com",
+                        LocalDate.of(1990, 5, 20)));
+
+        mockMvc.perform(postBarber().with(user("barber").roles("BARBER")).with(csrf()))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    void shouldReturnCreatedWhenAnonymousUserPostsCustomerWithCsrf() throws Exception {
+        given(customerService.registerCustomer(any(CustomerRequestDTO.class)))
+                .willReturn(new CustomerResponseDTO(1L, "João Silva", "joao@email.com", "11987654321"));
+
+        mockMvc.perform(post("/api/customers")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "name": "João Silva",
+                                  "email": "joao@email.com",
+                                  "phone": "11987654321",
+                                  "password": "securePassword123"
+                                }
+                                """))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    void shouldReturnForbiddenWhenBarberPostsBarberWithoutCsrf() throws Exception {
+        mockMvc.perform(postBarber().with(user("barber").roles("BARBER")))
+                .andExpect(status().isForbidden());
+
+        then(barberService).shouldHaveNoInteractions();
+    }
+
+    private MockHttpServletRequestBuilder postBarber() {
+        return post("/api/barbers")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {
+                          "name": "Ana Souza",
+                          "email": "ana@email.com",
+                          "phone": "11912345678",
+                          "cpf": "52998224725",
+                          "password": "securePassword123",
+                          "birthDate": "1990-05-20"
+                        }
+                        """);
+    }
+}
