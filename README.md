@@ -31,12 +31,14 @@ Sistema web de agendamento online para a **BYG Barbearia**. O cliente escolhe o 
 O back-end é um **monolito modular**: um único projeto Spring, empacotado em um único `.jar`, dividido em módulos com fronteiras verificadas pelo [Spring Modulith](https://spring.io/projects/spring-modulith). A escolha evita a complexidade operacional de microsserviços (o sistema atende uma barbearia e roda em uma VPS) sem abrir mão de um código organizado por domínio.
 
 ```
-br.com.byg.barbearia
-├── agendamento   serviços, horários e regra de conflito
-├── cliente
-├── barbeiro
-├── notificacao   WhatsApp e lembretes agendados
-└── calendario    integração com o Google Calendar
+br.com.byg.barbershop
+├── scheduling    serviços, horários e regra de conflito
+├── customer
+├── barber
+├── security      login por sessão
+├── notification  WhatsApp e lembretes agendados
+├── calendar      integração com o Google Calendar
+└── common        tratamento global de erros
 ```
 
 - As classes no pacote raiz de cada módulo formam sua API pública; o subpacote `internal/` é privado.
@@ -46,13 +48,13 @@ br.com.byg.barbearia
 
 ```mermaid
 flowchart LR
-    A[agendamento] -- AgendamentoCriado / AgendamentoCancelado --> N[notificacao]
-    A -- AgendamentoCriado / AgendamentoCancelado --> C[calendario]
+    A[scheduling] -- AppointmentCreated / AppointmentCancelled --> N[notification]
+    A -- AppointmentCreated / AppointmentCancelled --> C[calendar]
     N --> W[WhatsApp Cloud API]
     C --> G[Google Calendar API]
 ```
 
-O módulo `agendamento` não conhece quem reage aos seus eventos. `notificacao` e `calendario` escutam com `@ApplicationModuleListener`: o processamento ocorre após o commit, de forma assíncrona e em transação própria. O registro de publicação de eventos do Spring Modulith (JPA) guarda os eventos ainda não processados e os republica quando a aplicação reinicia, então uma falha no WhatsApp ou no Google não perde nem desfaz o agendamento.
+O módulo `scheduling` não conhece quem reage aos seus eventos. `notification` e `calendar` escutam com `@ApplicationModuleListener`: o processamento ocorre após o commit, de forma assíncrona e em transação própria. O registro de publicação de eventos do Spring Modulith (JPA) guarda os eventos ainda não processados e os republica quando a aplicação reinicia, então uma falha no WhatsApp ou no Google não perde nem desfaz o agendamento.
 
 ## Estrutura do repositório
 

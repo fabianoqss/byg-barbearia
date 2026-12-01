@@ -9,10 +9,10 @@
 		<relativePath/>
 	</parent>
 	<groupId>br.com.byg</groupId>
-	<artifactId>barbearia</artifactId>
+	<artifactId>barbershop</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name>barbearia</name>
-	<description>Sistema de agendamento online da BYG Barbearia</description>
+	<name>barbershop</name>
+	<description>Online booking system for BYG Barbershop</description>
 	<properties>
 		<java.version>25</java.version>
 		<spring-modulith.version>2.2.0</spring-modulith.version>
