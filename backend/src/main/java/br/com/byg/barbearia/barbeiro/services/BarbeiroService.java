@@ -18,11 +18,9 @@ public class BarbeiroService {
     @Transactional
     public BarbeiroResponseDTO cadastrarBarbeiro(BarbeiroRequestDTO barbeiroRequestDTO){
         Barbeiro barbeiro = new Barbeiro();
-
         dtoToEntity(barbeiro, barbeiroRequestDTO);
-
         barbeiroRepository.save(barbeiro);
-        return null;
+        return new BarbeiroResponseDTO(barbeiro);
     }
 
 

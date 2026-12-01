@@ -25,6 +25,7 @@ public class Barbeiro {
     private String nome;
     private String email;
     private String telefone;
+    private String cpf;
     private LocalDate dataNascimento;
     private String senha;
 
