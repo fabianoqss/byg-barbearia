@@ -1,0 +1,22 @@
+name: byg
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${BYG_DB_NAME:?defina BYG_DB_NAME no infra/.env}
+      POSTGRES_USER: ${BYG_DB_USERNAME:?defina BYG_DB_USERNAME no infra/.env}
+      POSTGRES_PASSWORD: ${BYG_DB_PASSWORD:?defina BYG_DB_PASSWORD no infra/.env}
+    ports:
+      - "127.0.0.1:${BYG_DB_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres-data:

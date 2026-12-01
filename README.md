@@ -67,21 +67,41 @@ byg/
 
 ## Como executar o back-end
 
-Pré-requisitos: JDK 25 e um PostgreSQL acessível.
+Pré-requisitos: JDK 25 e Docker com Compose.
 
-```bash
-cd backend
-./mvnw spring-boot:run
-```
+1. Crie o arquivo de variáveis a partir do exemplo e troque a senha do banco e a chave do remember-me (`openssl rand -base64 48`):
 
-Testes:
+   ```bash
+   cp infra/.env.example infra/.env
+   ```
+
+2. Suba o PostgreSQL de desenvolvimento (escuta só em `127.0.0.1`):
+
+   ```bash
+   docker compose -f infra/docker-compose.yml --env-file infra/.env up -d --wait
+   ```
+
+3. Rode a aplicação com as variáveis carregadas:
+
+   ```bash
+   set -a; . infra/.env; set +a
+   cd backend
+   ./mvnw spring-boot:run
+   ```
+
+| Variável | Uso |
+|---|---|
+| `BYG_DB_NAME`, `BYG_DB_USERNAME`, `BYG_DB_PASSWORD`, `BYG_DB_PORT` | Criação do banco no contêiner PostgreSQL |
+| `BYG_DB_URL` | URL JDBC usada pela aplicação |
+| `BYG_REMEMBER_ME_KEY` | Chave do cookie de remember-me (string aleatória longa) |
+| `BYG_COOKIE_SECURE` | `true` por padrão; `false` só em desenvolvimento sem HTTPS |
+
+Testes (usam Testcontainers, então o Docker precisa estar rodando):
 
 ```bash
 cd backend
 ./mvnw test
 ```
-
-As instruções para subir o ambiente completo com Docker Compose serão adicionadas junto com a pasta `infra/`.
 
 ## Configuração e segurança
 
