@@ -95,6 +95,9 @@ Pré-requisitos: JDK 25 e Docker com Compose.
 | `BYG_DB_URL` | URL JDBC usada pela aplicação |
 | `BYG_REMEMBER_ME_KEY` | Chave do cookie de remember-me (string aleatória longa) |
 | `BYG_COOKIE_SECURE` | `true` por padrão; `false` só em desenvolvimento sem HTTPS |
+| `BYG_BARBER_NAME`, `BYG_BARBER_EMAIL`, `BYG_BARBER_PHONE`, `BYG_BARBER_CPF`, `BYG_BARBER_BIRTH_DATE` (`AAAA-MM-DD`), `BYG_BARBER_PASSWORD` | Barbeiro inicial, criado na subida apenas se a tabela `barber` estiver vazia |
+
+O barbeiro inicial passa pela mesma validação e pelo mesmo hash de senha do cadastro; se a configuração for inválida, a aplicação não sobe. Depois da primeira subida, remova `BYG_BARBER_PASSWORD` do ambiente. Valores com espaço devem ficar entre aspas no `.env`.
 
 Testes (usam Testcontainers, então o Docker precisa estar rodando):
 

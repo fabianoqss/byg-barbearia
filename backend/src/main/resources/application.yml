@@ -16,6 +16,14 @@ spring:
       republish-outstanding-events-on-restart: true
 
 byg:
+  barber:
+    initial:
+      name: ${BYG_BARBER_NAME:}
+      email: ${BYG_BARBER_EMAIL:}
+      phone: ${BYG_BARBER_PHONE:}
+      cpf: ${BYG_BARBER_CPF:}
+      birth-date: ${BYG_BARBER_BIRTH_DATE:}
+      password: ${BYG_BARBER_PASSWORD:}
   security:
     remember-me:
       key: ${BYG_REMEMBER_ME_KEY}
