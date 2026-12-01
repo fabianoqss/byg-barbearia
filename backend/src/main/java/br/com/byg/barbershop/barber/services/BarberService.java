@@ -30,6 +30,7 @@ public class BarberService {
     private void dtoToEntity(Barber barber, BarberRequestDTO barberRequestDTO){
         barber.setEmail(barberRequestDTO.email());
         barber.setPhone(barberRequestDTO.phone());
+        barber.setCpf(barberRequestDTO.cpf());
         barber.setName(barberRequestDTO.name());
         barber.setBirthDate(barberRequestDTO.birthDate());
         barber.setPassword(passwordEncoder.encode(barberRequestDTO.password()));
