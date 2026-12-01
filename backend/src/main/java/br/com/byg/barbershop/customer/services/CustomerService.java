@@ -5,6 +5,7 @@ import br.com.byg.barbershop.customer.dto.response.CustomerResponseDTO;
 import br.com.byg.barbershop.customer.entities.Customer;
 import br.com.byg.barbershop.customer.repositories.CustomerRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class CustomerService {
 
     private final CustomerRepository customerRepository;
+    private final PasswordEncoder passwordEncoder;
 
     @Transactional
     public CustomerResponseDTO registerCustomer(CustomerRequestDTO dto) {
@@ -28,6 +30,6 @@ public class CustomerService {
         customer.setName(dto.name());
         customer.setEmail(dto.email());
         customer.setPhone(dto.phone());
-        customer.setPassword(dto.password());
+        customer.setPassword(passwordEncoder.encode(dto.password()));
     }
 }

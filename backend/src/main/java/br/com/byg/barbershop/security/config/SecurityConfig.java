@@ -28,6 +28,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/api/customers").permitAll()
                         .requestMatchers("/actuator/health/**").permitAll()
+                        .requestMatchers("/api/barbers").hasRole("BARBER")
                         .anyRequest().authenticated())
                 .csrf(csrf -> csrf.spa())
                 .formLogin(form -> form

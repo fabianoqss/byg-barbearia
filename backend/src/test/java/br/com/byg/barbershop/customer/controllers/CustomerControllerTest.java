@@ -38,7 +38,7 @@ class CustomerControllerTest {
         given(customerService.registerCustomer(any(CustomerRequestDTO.class)))
                 .willReturn(new CustomerResponseDTO(1L, "João Silva", "joao@email.com", "11987654321"));
 
-        mockMvc.perform(post("/customers")
+        mockMvc.perform(post("/api/customers")
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -50,7 +50,7 @@ class CustomerControllerTest {
                                 }
                                 """))
                 .andExpect(status().isCreated())
-                .andExpect(header().string("Location", "http://localhost/customers/1"))
+                .andExpect(header().string("Location", "http://localhost/api/customers/1"))
                 .andExpect(jsonPath("$.id").value(1))
                 .andExpect(jsonPath("$.email").value("joao@email.com"))
                 .andExpect(jsonPath("$.password").doesNotExist());
@@ -58,7 +58,7 @@ class CustomerControllerTest {
 
     @Test
     void shouldReturnBadRequestWithFieldErrorsForInvalidInput() throws Exception {
-        mockMvc.perform(post("/customers")
+        mockMvc.perform(post("/api/customers")
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -80,7 +80,7 @@ class CustomerControllerTest {
 
     @Test
     void shouldReturnBadRequestForMalformedJson() throws Exception {
-        mockMvc.perform(post("/customers")
+        mockMvc.perform(post("/api/customers")
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{ \"name\": "))
@@ -94,7 +94,7 @@ class CustomerControllerTest {
         willThrow(new IllegalStateException("detalhe interno sensível"))
                 .given(customerService).registerCustomer(any(CustomerRequestDTO.class));
 
-        mockMvc.perform(post("/customers")
+        mockMvc.perform(post("/api/customers")
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
