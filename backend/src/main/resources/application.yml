@@ -1,3 +1,20 @@
+spring:
+  application:
+    name: barbershop
+  datasource:
+    url: ${BYG_DB_URL}
+    username: ${BYG_DB_USERNAME}
+    password: ${BYG_DB_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+  modulith:
+    events:
+      republish-outstanding-events-on-restart: true
+
 byg:
   security:
     remember-me:
