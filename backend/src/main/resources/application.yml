@@ -1,0 +1,10 @@
+byg:
+  seguranca:
+    remember-me:
+      chave: ${BYG_REMEMBER_ME_CHAVE}
+server:
+  servlet:
+    session:
+      cookie:
+        same-site: lax
+        secure: ${BYG_COOKIE_SEGURO:true}
