@@ -30,6 +30,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/offerings").permitAll()
                         .requestMatchers("/actuator/health/**").permitAll()
                         .requestMatchers("/api/offerings/**").hasRole("BARBER")
+                        .requestMatchers(HttpMethod.POST, "/api/appointments").hasRole("CUSTOMER")
                         .requestMatchers("/api/barbers/**").hasRole("BARBER")
                         .anyRequest().authenticated())
                 .csrf(csrf -> csrf.spa())

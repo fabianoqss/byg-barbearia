@@ -1,5 +1,7 @@
 package br.com.byg.barbershop.security.config;
 
+import br.com.byg.barbershop.appointment.controllers.AppointmentController;
+import br.com.byg.barbershop.appointment.services.AppointmentService;
 import br.com.byg.barbershop.barber.controllers.BarberController;
 import br.com.byg.barbershop.barber.dto.request.BarberRequestDTO;
 import br.com.byg.barbershop.barber.dto.response.BarberResponseDTO;
@@ -37,7 +39,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest({CustomerController.class, BarberController.class, OfferingController.class})
+@WebMvcTest({CustomerController.class, BarberController.class, OfferingController.class,
+        AppointmentController.class})
 @Import({SecurityConfig.class, LoginSuccessHandler.class, LoginFailureHandler.class})
 @ImportAutoConfiguration(JacksonAutoConfiguration.class)
 @TestPropertySource(properties = "byg.security.remember-me.key=test-key")
@@ -54,6 +57,9 @@ class SecurityConfigAuthorizationTest {
 
     @MockitoBean
     private OfferingService offeringService;
+
+    @MockitoBean
+    private AppointmentService appointmentService;
 
     @MockitoBean
     private UserDetailsService userDetailsService;
@@ -139,6 +145,34 @@ class SecurityConfigAuthorizationTest {
                 .andExpect(status().isForbidden());
 
         then(offeringService).shouldHaveNoInteractions();
+    }
+
+    @Test
+    void shouldReturnUnauthorizedWhenAnonymousUserPostsAppointment() throws Exception {
+        mockMvc.perform(postAppointment().with(csrf()))
+                .andExpect(status().isUnauthorized());
+
+        then(appointmentService).shouldHaveNoInteractions();
+    }
+
+    @Test
+    void shouldReturnForbiddenWhenBarberPostsAppointment() throws Exception {
+        mockMvc.perform(postAppointment().with(user("barber").roles("BARBER")).with(csrf()))
+                .andExpect(status().isForbidden());
+
+        then(appointmentService).shouldHaveNoInteractions();
+    }
+
+    private MockHttpServletRequestBuilder postAppointment() {
+        return post("/api/appointments")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {
+                          "barberId": 1,
+                          "offeringId": 2,
+                          "startAt": "2099-12-10T10:00:00-03:00"
+                        }
+                        """);
     }
 
     private MockHttpServletRequestBuilder postOffering() {
