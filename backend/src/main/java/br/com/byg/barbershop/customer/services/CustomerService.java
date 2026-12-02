@@ -1,5 +1,6 @@
 package br.com.byg.barbershop.customer.services;
 
+import br.com.byg.barbershop.common.exceptions.ConflictException;
 import br.com.byg.barbershop.customer.dto.request.CustomerRequestDTO;
 import br.com.byg.barbershop.customer.dto.response.CustomerResponseDTO;
 import br.com.byg.barbershop.customer.entities.Customer;
@@ -18,6 +19,10 @@ public class CustomerService {
 
     @Transactional
     public CustomerResponseDTO registerCustomer(CustomerRequestDTO dto) {
+        if (customerRepository.findByEmailIgnoreCase(dto.email()).isPresent()
+                || customerRepository.findByPhone(dto.phone()).isPresent()) {
+            throw new ConflictException("Já existe uma conta com esse e-mail ou telefone.");
+        }
         Customer customer = new Customer();
 
         dtoToEntity(customer, dto);
