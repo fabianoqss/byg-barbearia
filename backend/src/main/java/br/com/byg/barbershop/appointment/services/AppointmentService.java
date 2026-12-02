@@ -2,10 +2,12 @@ package br.com.byg.barbershop.appointment.services;
 
 import br.com.byg.barbershop.appointment.dto.request.AppointmentRequestDTO;
 import br.com.byg.barbershop.appointment.dto.response.AppointmentResponseDTO;
+import br.com.byg.barbershop.appointment.dto.response.BarberAppointmentResponseDTO;
 import br.com.byg.barbershop.appointment.entities.Appointment;
 import br.com.byg.barbershop.appointment.repositories.AppointmentRepository;
 import br.com.byg.barbershop.barber.entities.Barber;
 import br.com.byg.barbershop.barber.repositories.BarberRepository;
+import br.com.byg.barbershop.common.exceptions.BusinessRuleException;
 import br.com.byg.barbershop.common.exceptions.ConflictException;
 import br.com.byg.barbershop.common.exceptions.ResourceNotFoundException;
 import br.com.byg.barbershop.customer.entities.Customer;
@@ -20,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 
 @Service
@@ -33,6 +36,7 @@ public class AppointmentService {
     private final CustomerRepository customerRepository;
     private final BarberRepository barberRepository;
     private final OfferingRepository offeringRepository;
+    private final BusinessHoursService businessHoursService;
     private final Clock clock;
 
     @Transactional
@@ -45,8 +49,12 @@ public class AppointmentService {
                 .filter(Offering::isActive)
                 .orElseThrow(() -> new ResourceNotFoundException("Serviço não encontrado."));
 
-        Appointment appointment = Appointment.schedule(customer, barber, offering,
-                appointmentRequestDTO.startAt().toInstant(), Instant.now(clock));
+        Instant startAt = appointmentRequestDTO.startAt().toInstant();
+        if (!businessHoursService.isBookable(startAt, offering.getDurationMinutes())) {
+            throw new BusinessRuleException("Horário fora do expediente da barbearia.");
+        }
+
+        Appointment appointment = Appointment.schedule(customer, barber, offering, startAt, Instant.now(clock));
         try {
             appointmentRepository.saveAndFlush(appointment);
         } catch (DataIntegrityViolationException ex) {
@@ -59,6 +67,15 @@ public class AppointmentService {
     public List<AppointmentResponseDTO> listCustomerAppointments(Long customerId) {
         return appointmentRepository.findAllByCustomerIdWithBarber(customerId).stream()
                 .map(AppointmentResponseDTO::new)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<BarberAppointmentResponseDTO> listBarberAppointments(Long barberId, LocalDate date) {
+        return appointmentRepository.findAllByBarberIdStartingBetween(barberId,
+                        businessHoursService.startOfDay(date), businessHoursService.startOfDay(date.plusDays(1)))
+                .stream()
+                .map(BarberAppointmentResponseDTO::new)
                 .toList();
     }
 

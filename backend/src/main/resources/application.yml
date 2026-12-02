@@ -21,6 +21,18 @@ byg:
       cpf: ${BYG_BARBER_CPF:}
       birth-date: ${BYG_BARBER_BIRTH_DATE:}
       password: ${BYG_BARBER_PASSWORD:}
+  scheduling:
+    zone-id: America/Recife
+    slot-minutes: 30
+    booking-window-days: 30
+    opening-hours:
+      MONDAY: { starts-at: "08:00", ends-at: "18:00" }
+      TUESDAY: { starts-at: "08:00", ends-at: "18:00" }
+      WEDNESDAY: { starts-at: "08:00", ends-at: "18:00" }
+      THURSDAY: { starts-at: "08:00", ends-at: "18:00" }
+      FRIDAY: { starts-at: "08:00", ends-at: "18:00" }
+    breaks:
+      - { starts-at: "12:00", ends-at: "13:00" }
   security:
     remember-me:
       key: ${BYG_REMEMBER_ME_KEY}

@@ -2,6 +2,7 @@ package br.com.byg.barbershop.appointment.controllers;
 
 import br.com.byg.barbershop.appointment.dto.request.AppointmentRequestDTO;
 import br.com.byg.barbershop.appointment.dto.response.AppointmentResponseDTO;
+import br.com.byg.barbershop.appointment.dto.response.BarberAppointmentResponseDTO;
 import br.com.byg.barbershop.appointment.services.AppointmentService;
 import br.com.byg.barbershop.security.principal.AuthenticatedUser;
 import jakarta.validation.Valid;
@@ -14,10 +15,12 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
+import java.time.LocalDate;
 import java.util.List;
 
 @RequiredArgsConstructor
@@ -44,6 +47,13 @@ public class AppointmentController {
     public List<AppointmentResponseDTO> listMyAppointments(
             @AuthenticationPrincipal(errorOnInvalidType = true) AuthenticatedUser customer) {
         return appointmentService.listCustomerAppointments(customer.getId());
+    }
+
+    @GetMapping("/barber")
+    public List<BarberAppointmentResponseDTO> listBarberAppointments(
+            @AuthenticationPrincipal(errorOnInvalidType = true) AuthenticatedUser barber,
+            @RequestParam LocalDate date) {
+        return appointmentService.listBarberAppointments(barber.getId(), date);
     }
 
     @PatchMapping("/{id}/cancel")

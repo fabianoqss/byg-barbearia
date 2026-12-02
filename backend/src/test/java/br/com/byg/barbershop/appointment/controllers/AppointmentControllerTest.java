@@ -2,6 +2,7 @@ package br.com.byg.barbershop.appointment.controllers;
 
 import br.com.byg.barbershop.appointment.dto.request.AppointmentRequestDTO;
 import br.com.byg.barbershop.appointment.dto.response.AppointmentResponseDTO;
+import br.com.byg.barbershop.appointment.dto.response.BarberAppointmentResponseDTO;
 import br.com.byg.barbershop.appointment.enums.AppointmentStatus;
 import br.com.byg.barbershop.appointment.services.AppointmentService;
 import br.com.byg.barbershop.common.exceptions.ConflictException;
@@ -18,6 +19,7 @@ import org.springframework.test.web.servlet.ResultActions;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
 
@@ -122,6 +124,20 @@ class AppointmentControllerTest {
 
         mockMvc.perform(patch("/api/appointments/10/cancel").with(user(CUSTOMER)).with(csrf()))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void shouldListTheAuthenticatedBarberAgendaForTheDay() throws Exception {
+        AuthenticatedUser barber = new AuthenticatedUser(1L, "Rafael", "rafael@example.com", Role.BARBER, "{bcrypt}hash");
+        given(appointmentService.listBarberAppointments(1L, LocalDate.of(2026, 12, 10)))
+                .willReturn(List.of(new BarberAppointmentResponseDTO(10L, "Ana", "11910000001", "Corte",
+                        new BigDecimal("45.00"), Instant.parse("2026-12-10T13:00:00Z"),
+                        Instant.parse("2026-12-10T13:30:00Z"), AppointmentStatus.SCHEDULED)));
+
+        mockMvc.perform(get("/api/appointments/barber").param("date", "2026-12-10").with(user(barber)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].customerName").value("Ana"))
+                .andExpect(jsonPath("$[0].customerPhone").value("11910000001"));
     }
 
     private ResultActions postAppointment(String body) throws Exception {

@@ -18,9 +18,11 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.TestPropertySource;
 
 import java.math.BigDecimal;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneId;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
@@ -70,7 +72,7 @@ class AppointmentConcurrencyTest {
                 .mapToObj(i -> customerRepository.save(new Customer(null, "Cliente " + i, "cliente" + i + "@example.com",
                         "119100000%02d".formatted(i), "{bcrypt}hash")).getId())
                 .toList();
-        OffsetDateTime startAt = OffsetDateTime.now(ZoneOffset.UTC).plusDays(1).withNano(0);
+        OffsetDateTime startAt = nextWeekdayAtTenAm();
         CountDownLatch start = new CountDownLatch(1);
 
         try (var executor = Executors.newFixedThreadPool(CONCURRENT_REQUESTS)) {
@@ -100,5 +102,14 @@ class AppointmentConcurrencyTest {
             assertThat(conflicts).isEqualTo(CONCURRENT_REQUESTS - 1);
         }
         assertThat(appointmentRepository.count()).isEqualTo(1);
+    }
+
+    private static OffsetDateTime nextWeekdayAtTenAm() {
+        ZoneId recife = ZoneId.of("America/Recife");
+        LocalDate date = LocalDate.now(recife).plusDays(1);
+        while (date.getDayOfWeek() == DayOfWeek.SATURDAY || date.getDayOfWeek() == DayOfWeek.SUNDAY) {
+            date = date.plusDays(1);
+        }
+        return date.atTime(LocalTime.of(10, 0)).atZone(recife).toOffsetDateTime();
     }
 }

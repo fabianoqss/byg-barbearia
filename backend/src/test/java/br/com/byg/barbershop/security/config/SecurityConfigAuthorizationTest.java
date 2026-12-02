@@ -1,6 +1,10 @@
 package br.com.byg.barbershop.security.config;
 
 import br.com.byg.barbershop.appointment.controllers.AppointmentController;
+import br.com.byg.barbershop.appointment.controllers.AvailabilityController;
+import br.com.byg.barbershop.appointment.controllers.BusinessHoursController;
+import br.com.byg.barbershop.appointment.services.AvailabilityService;
+import br.com.byg.barbershop.appointment.services.BusinessHoursService;
 import br.com.byg.barbershop.appointment.services.AppointmentService;
 import br.com.byg.barbershop.barber.controllers.BarberController;
 import br.com.byg.barbershop.barber.dto.request.BarberRequestDTO;
@@ -41,7 +45,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest({CustomerController.class, BarberController.class, OfferingController.class,
-        AppointmentController.class})
+        AppointmentController.class, AvailabilityController.class, BusinessHoursController.class})
 @Import({SecurityConfig.class, LoginSuccessHandler.class, LoginFailureHandler.class})
 @ImportAutoConfiguration(JacksonAutoConfiguration.class)
 @TestPropertySource(properties = "byg.security.remember-me.key=test-key")
@@ -61,6 +65,12 @@ class SecurityConfigAuthorizationTest {
 
     @MockitoBean
     private AppointmentService appointmentService;
+
+    @MockitoBean
+    private AvailabilityService availabilityService;
+
+    @MockitoBean
+    private BusinessHoursService businessHoursService;
 
     @MockitoBean
     private UserDetailsService userDetailsService;
@@ -178,6 +188,29 @@ class SecurityConfigAuthorizationTest {
                 .andExpect(status().isUnauthorized());
 
         then(appointmentService).shouldHaveNoInteractions();
+    }
+
+    @Test
+    void shouldAllowAnonymousUserToReadBarbersHoursAndAvailability() throws Exception {
+        mockMvc.perform(get("/api/barbers")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/business-hours")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/barbers/1/availability").param("date", "2026-12-03").param("offeringId", "1"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void shouldReturnForbiddenWhenCustomerReadsBarberAgenda() throws Exception {
+        mockMvc.perform(get("/api/appointments/barber").param("date", "2026-12-03")
+                        .with(user("customer").roles("CUSTOMER")))
+                .andExpect(status().isForbidden());
+
+        then(appointmentService).shouldHaveNoInteractions();
+    }
+
+    @Test
+    void shouldReturnUnauthorizedWhenAnonymousUserPostsBarberEvenThoughListingIsPublic() throws Exception {
+        mockMvc.perform(postBarber().with(csrf()))
+                .andExpect(status().isUnauthorized());
     }
 
     private MockHttpServletRequestBuilder postAppointment() {

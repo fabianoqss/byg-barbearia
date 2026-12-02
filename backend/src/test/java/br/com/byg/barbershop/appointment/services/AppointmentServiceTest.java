@@ -7,6 +7,7 @@ import br.com.byg.barbershop.appointment.enums.AppointmentStatus;
 import br.com.byg.barbershop.appointment.repositories.AppointmentRepository;
 import br.com.byg.barbershop.barber.entities.Barber;
 import br.com.byg.barbershop.barber.repositories.BarberRepository;
+import br.com.byg.barbershop.common.exceptions.BusinessRuleException;
 import br.com.byg.barbershop.common.exceptions.ConflictException;
 import br.com.byg.barbershop.common.exceptions.ResourceNotFoundException;
 import br.com.byg.barbershop.customer.entities.Customer;
@@ -56,6 +57,9 @@ class AppointmentServiceTest {
     @Mock
     private OfferingRepository offeringRepository;
 
+    @Mock
+    private BusinessHoursService businessHoursService;
+
     private AppointmentService appointmentService;
 
     private final Customer customer = new Customer(7L, "Ana", "ana@example.com", "11910000001", "{bcrypt}hash");
@@ -66,7 +70,7 @@ class AppointmentServiceTest {
     @BeforeEach
     void setUp() {
         appointmentService = new AppointmentService(appointmentRepository, customerRepository, barberRepository,
-                offeringRepository, Clock.fixed(NOW, ZoneOffset.UTC));
+                offeringRepository, businessHoursService, Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     @Test
@@ -104,6 +108,36 @@ class AppointmentServiceTest {
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessage("Serviço não encontrado.");
         then(appointmentRepository).should(never()).saveAndFlush(any());
+    }
+
+    @Test
+    void shouldRejectStartOutsideBusinessHours() {
+        given(customerRepository.findByIdForUpdate(7L)).willReturn(Optional.of(customer));
+        given(barberRepository.findByIdForUpdate(1L)).willReturn(Optional.of(barber));
+        given(offeringRepository.findById(2L)).willReturn(Optional.of(haircut));
+        given(businessHoursService.isBookable(START.toInstant(), 30)).willReturn(false);
+
+        assertThatThrownBy(() -> appointmentService.createAppointment(7L, request()))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessage("Horário fora do expediente da barbearia.");
+        then(appointmentRepository).should(never()).saveAndFlush(any());
+    }
+
+    @Test
+    void shouldListBarberAppointmentsOfTheDayInTheShopTimeZone() {
+        Instant dayStart = Instant.parse("2026-12-10T03:00:00Z");
+        Instant nextDayStart = Instant.parse("2026-12-11T03:00:00Z");
+        given(businessHoursService.startOfDay(LocalDate.of(2026, 12, 10))).willReturn(dayStart);
+        given(businessHoursService.startOfDay(LocalDate.of(2026, 12, 11))).willReturn(nextDayStart);
+        given(appointmentRepository.findAllByBarberIdStartingBetween(1L, dayStart, nextDayStart))
+                .willReturn(List.of(scheduled(START)));
+
+        assertThat(appointmentService.listBarberAppointments(1L, LocalDate.of(2026, 12, 10)))
+                .singleElement()
+                .satisfies(appointment -> {
+                    assertThat(appointment.customerName()).isEqualTo("Ana");
+                    assertThat(appointment.customerPhone()).isEqualTo("11910000001");
+                });
     }
 
     @Test
@@ -208,6 +242,9 @@ class AppointmentServiceTest {
         given(customerRepository.findByIdForUpdate(7L)).willReturn(Optional.of(customer));
         given(barberRepository.findByIdForUpdate(1L)).willReturn(Optional.of(barber));
         given(offeringRepository.findById(2L)).willReturn(Optional.of(offering));
+        if (offering.isActive()) {
+            given(businessHoursService.isBookable(START.toInstant(), offering.getDurationMinutes())).willReturn(true);
+        }
     }
 
     private static AppointmentRequestDTO request() {

@@ -1,5 +1,6 @@
 package br.com.byg.barbershop.common.controllers.handlers;
 
+import br.com.byg.barbershop.common.exceptions.BusinessRuleException;
 import br.com.byg.barbershop.common.exceptions.ConflictException;
 import br.com.byg.barbershop.common.exceptions.ResourceNotFoundException;
 import lombok.extern.slf4j.Slf4j;
@@ -54,6 +55,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ProblemDetail handleConflict(ConflictException ex) {
         ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
         problemDetail.setTitle("Conflito");
+        return problemDetail;
+    }
+
+    @ExceptionHandler(BusinessRuleException.class)
+    public ProblemDetail handleBusinessRule(BusinessRuleException ex) {
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, ex.getMessage());
+        problemDetail.setTitle("Operação não permitida");
         return problemDetail;
     }
 

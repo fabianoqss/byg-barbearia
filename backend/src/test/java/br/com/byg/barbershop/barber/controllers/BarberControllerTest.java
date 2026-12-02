@@ -2,6 +2,7 @@ package br.com.byg.barbershop.barber.controllers;
 
 import br.com.byg.barbershop.barber.dto.request.BarberRequestDTO;
 import br.com.byg.barbershop.barber.dto.response.BarberResponseDTO;
+import br.com.byg.barbershop.barber.dto.response.BarberSummaryResponseDTO;
 import br.com.byg.barbershop.barber.services.BarberService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,11 +14,13 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 import java.time.LocalDate;
+import java.util.List;
 
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -51,6 +54,18 @@ class BarberControllerTest {
                 .andExpect(jsonPath("$.id").value(1))
                 .andExpect(jsonPath("$.email").value(request.email()))
                 .andExpect(jsonPath("$.password").doesNotHaveJsonPath());
+    }
+
+    @Test
+    void shouldListBarbersWithoutPersonalData() throws Exception {
+        given(barberService.listBarbers()).willReturn(List.of(new BarberSummaryResponseDTO(1L, "Ana Souza")));
+
+        mockMvc.perform(get("/api/barbers"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(1))
+                .andExpect(jsonPath("$[0].name").value("Ana Souza"))
+                .andExpect(jsonPath("$[0].email").doesNotExist())
+                .andExpect(jsonPath("$[0].phone").doesNotExist());
     }
 
     @Test
