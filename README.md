@@ -56,12 +56,17 @@ flowchart LR
 
 O pacote `appointment` não conhece quem reage aos seus eventos. `notification` e `calendar` escutam com `@TransactionalEventListener` após o commit, de forma assíncrona, então uma falha no WhatsApp ou no Google não desfaz o agendamento. Cada integração registra o que já processou, e uma tarefa agendada reprocessa o que falhou.
 
+## API
+
+O contrato HTTP (endpoints, JSON, erros, CSRF e sessão) está em [`docs/api.md`](docs/api.md).
+
 ## Estrutura do repositório
 
 ```
 byg/
 ├── backend/    projeto Spring Boot
 ├── frontend/   projeto Angular
+├── docs/       contrato da API
 └── infra/      Docker Compose, Caddy e exemplo de variáveis de ambiente
 ```
 
