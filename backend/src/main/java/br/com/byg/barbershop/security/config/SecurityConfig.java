@@ -27,7 +27,9 @@ public class SecurityConfig {
         return http
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/api/customers").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/offerings").permitAll()
                         .requestMatchers("/actuator/health/**").permitAll()
+                        .requestMatchers("/api/offerings/**").hasRole("BARBER")
                         .requestMatchers("/api/barbers/**").hasRole("BARBER")
                         .anyRequest().authenticated())
                 .csrf(csrf -> csrf.spa())

@@ -8,6 +8,8 @@ import br.com.byg.barbershop.customer.controllers.CustomerController;
 import br.com.byg.barbershop.customer.dto.request.CustomerRequestDTO;
 import br.com.byg.barbershop.customer.dto.response.CustomerResponseDTO;
 import br.com.byg.barbershop.customer.services.CustomerService;
+import br.com.byg.barbershop.offering.controllers.OfferingController;
+import br.com.byg.barbershop.offering.services.OfferingService;
 import br.com.byg.barbershop.security.handlers.LoginFailureHandler;
 import br.com.byg.barbershop.security.handlers.LoginSuccessHandler;
 import org.junit.jupiter.api.Test;
@@ -30,10 +32,12 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest({CustomerController.class, BarberController.class})
+@WebMvcTest({CustomerController.class, BarberController.class, OfferingController.class})
 @Import({SecurityConfig.class, LoginSuccessHandler.class, LoginFailureHandler.class})
 @ImportAutoConfiguration(JacksonAutoConfiguration.class)
 @TestPropertySource(properties = "byg.security.remember-me.key=test-key")
@@ -47,6 +51,9 @@ class SecurityConfigAuthorizationTest {
 
     @MockitoBean
     private BarberService barberService;
+
+    @MockitoBean
+    private OfferingService offeringService;
 
     @MockitoBean
     private UserDetailsService userDetailsService;
@@ -102,6 +109,48 @@ class SecurityConfigAuthorizationTest {
                 .andExpect(status().isForbidden());
 
         then(barberService).shouldHaveNoInteractions();
+    }
+
+    @Test
+    void shouldReturnOkWhenAnonymousUserListsOfferings() throws Exception {
+        mockMvc.perform(get("/api/offerings"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void shouldReturnUnauthorizedWhenAnonymousUserPostsOffering() throws Exception {
+        mockMvc.perform(postOffering().with(csrf()))
+                .andExpect(status().isUnauthorized());
+
+        then(offeringService).shouldHaveNoInteractions();
+    }
+
+    @Test
+    void shouldReturnForbiddenWhenCustomerPostsOffering() throws Exception {
+        mockMvc.perform(postOffering().with(user("customer").roles("CUSTOMER")).with(csrf()))
+                .andExpect(status().isForbidden());
+
+        then(offeringService).shouldHaveNoInteractions();
+    }
+
+    @Test
+    void shouldReturnForbiddenWhenCustomerDeactivatesOffering() throws Exception {
+        mockMvc.perform(delete("/api/offerings/1").with(user("customer").roles("CUSTOMER")).with(csrf()))
+                .andExpect(status().isForbidden());
+
+        then(offeringService).shouldHaveNoInteractions();
+    }
+
+    private MockHttpServletRequestBuilder postOffering() {
+        return post("/api/offerings")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {
+                          "name": "Corte",
+                          "durationMinutes": 30,
+                          "price": 45.00
+                        }
+                        """);
     }
 
     private MockHttpServletRequestBuilder postBarber() {
