@@ -1,0 +1,10 @@
+package br.com.byg.barbershop.notification.enums;
+
+public enum MessageKind {
+    CHANNEL_LINKED,
+    APPOINTMENT_CONFIRMATION,
+    APPOINTMENT_REMINDER,
+    APPOINTMENT_CANCELLATION,
+    BARBER_NEW_APPOINTMENT,
+    BARBER_APPOINTMENT_CANCELLED
+}

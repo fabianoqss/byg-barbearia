@@ -13,8 +13,10 @@ Sistema web de agendamento online para a **BYG Barbearia**. O cliente escolhe o 
 - Sincronização com o Google Agenda do barbeiro (criar, atualizar e cancelar eventos)
 - Login único para cliente e barbeiro, por e-mail ou telefone, com opção "Continuar com Google" e agendamento sem cadastro
 
-**v2**
-- Confirmação e lembrete automáticos pelo WhatsApp (Cloud API oficial da Meta)
+**Notificações (em testes pelo Telegram)**
+- Bot de atendimento: quem escreve ao bot recebe o link do site para agendar
+- Confirmação ao cliente, lembrete 1 hora antes, aviso de cancelamento e aviso ao barbeiro
+- Depois de validado no Telegram, o mesmo fluxo passa ao WhatsApp (Cloud API oficial da Meta)
 
 ## Stack
 
@@ -50,11 +52,19 @@ Cada pacote se divide por camada (`controllers`, `dto`, `entities`, `repositorie
 flowchart LR
     A[appointment] -- AppointmentCreated / AppointmentCancelled --> N[notification]
     A -- AppointmentCreated / AppointmentCancelled --> C[calendar]
-    N --> W[WhatsApp Cloud API]
+    N --> O[(notification_outbox)]
+    O --> T[Telegram Bot API]
+    O -.-> W[WhatsApp Cloud API]
     C --> G[Google Calendar API]
 ```
 
-O pacote `appointment` não conhece quem reage aos seus eventos. `notification` e `calendar` escutam com `@TransactionalEventListener` após o commit, de forma assíncrona, então uma falha no WhatsApp ou no Google não desfaz o agendamento. Cada integração registra o que já processou, e uma tarefa agendada reprocessa o que falhou.
+O pacote `appointment` não conhece quem reage aos seus eventos.
+
+**Notificações (padrão outbox).** `notification` escuta os eventos dentro da transação do agendamento e só grava as mensagens na tabela `notification_outbox`: o agendamento e suas mensagens são confirmados juntos, e nada se perde se a aplicação cair. Um `@Scheduled` envia as pendentes pela porta `MessageSender`, com novas tentativas e espera crescente; o lembrete é só uma mensagem com `send_after` 1 hora antes do horário, descartada se o agendamento for cancelado. Uma falha no Telegram nunca desfaz o agendamento. Trocar o canal é trocar o adapter (`TelegramMessageSender` hoje, WhatsApp depois).
+
+**Vínculo com o Telegram.** O bot não sabe o telefone de quem escreve, então responde com o link `/agendar?vincular=<código>`. O código é aleatório (256 bits), de uso único, vale 24 horas e só o hash SHA-256 fica no banco. Ao entrar no site, o chat fica associado à conta e passa a receber os avisos. Em dev o bot busca as mensagens por long polling, sem precisar de HTTPS público. Sem token configurado, as mensagens só são registradas no log.
+
+`calendar` seguirá o mesmo modelo: estado próprio de sincronização e reprocessamento agendado.
 
 ## API
 
@@ -124,9 +134,10 @@ cd backend
 
 ## Configuração e segurança
 
-- Credenciais (banco, Google OAuth, WhatsApp) são lidas de **variáveis de ambiente**; nenhum segredo é versionado.
+- Credenciais (banco, Google OAuth, Telegram, WhatsApp) são lidas de **variáveis de ambiente**; nenhum segredo é versionado.
 - O `.gitignore` da raiz bloqueia `.env`, chaves privadas e arquivos de credenciais OAuth.
 - O esquema do banco é controlado apenas por migrations Flyway (`ddl-auto=validate`); migrations já aplicadas nunca são editadas.
+- O token do bot do Telegram fica só em `BYG_TELEGRAM_BOT_TOKEN`; ele faz parte da URL da API do Telegram, por isso as mensagens de erro são mascaradas antes de ir para o log.
 - O WhatsApp usa somente a API oficial da Meta, com templates de utilidade aprovados.
 
 ## Identidade visual

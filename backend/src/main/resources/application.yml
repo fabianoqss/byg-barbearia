@@ -11,6 +11,10 @@ spring:
     open-in-view: false
   flyway:
     enabled: true
+  task:
+    scheduling:
+      pool:
+        size: 3
 
 byg:
   barber:
@@ -33,6 +37,18 @@ byg:
       FRIDAY: { starts-at: "08:00", ends-at: "18:00" }
     breaks:
       - { starts-at: "12:00", ends-at: "13:00" }
+  notification:
+    site-url: ${BYG_SITE_URL:http://localhost:4200}
+    reminder-before: 1h
+    link-token-ttl: 24h
+    max-attempts: 5
+    retry-delay: 1m
+    dispatch-interval: 15s
+    telegram:
+      enabled: ${BYG_TELEGRAM_ENABLED:false}
+      bot-token: ${BYG_TELEGRAM_BOT_TOKEN:}
+      api-url: https://api.telegram.org
+      poll-timeout: 25s
   security:
     remember-me:
       key: ${BYG_REMEMBER_ME_KEY}

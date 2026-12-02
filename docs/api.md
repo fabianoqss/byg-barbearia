@@ -133,3 +133,18 @@ BarberAppointment = {
 ```
 
 `status` é `SCHEDULED` ou `CANCELLED`. `startAt`/`endAt` das respostas vêm em UTC (`Z`); o front exibe no fuso da barbearia. O `startAt` enviado no `POST` deve ser exatamente um `startAt` devolvido pela disponibilidade.
+
+## Notificações
+
+| Método e rota | Acesso | Corpo | Resposta |
+|---|---|---|---|
+| `POST /api/notification-channels/telegram` | autenticado (cliente ou barbeiro) | `{ "token": "<43 caracteres base64url>" }` | `204` vinculado; `400` código malformado; `422` código inválido ou expirado |
+
+O bot do Telegram responde a qualquer mensagem com o link `<site>/agendar?vincular=<token>`. O front guarda o `token`, e assim que houver usuário logado chama esta rota. Depois disso o chat recebe:
+
+| Quem | Quando |
+|---|---|
+| Cliente | Confirmação ao agendar; lembrete 1 hora antes; aviso de cancelamento |
+| Barbeiro | Novo agendamento e cancelamento na agenda dele |
+
+Vincular de novo troca o chat da conta; um chat só fica vinculado a uma conta.
