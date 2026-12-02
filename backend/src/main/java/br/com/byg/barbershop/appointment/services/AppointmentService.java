@@ -4,6 +4,8 @@ import br.com.byg.barbershop.appointment.dto.request.AppointmentRequestDTO;
 import br.com.byg.barbershop.appointment.dto.response.AppointmentResponseDTO;
 import br.com.byg.barbershop.appointment.dto.response.BarberAppointmentResponseDTO;
 import br.com.byg.barbershop.appointment.entities.Appointment;
+import br.com.byg.barbershop.appointment.events.AppointmentCancelled;
+import br.com.byg.barbershop.appointment.events.AppointmentCreated;
 import br.com.byg.barbershop.appointment.repositories.AppointmentRepository;
 import br.com.byg.barbershop.barber.entities.Barber;
 import br.com.byg.barbershop.barber.repositories.BarberRepository;
@@ -16,6 +18,7 @@ import br.com.byg.barbershop.offering.entities.Offering;
 import br.com.byg.barbershop.offering.repositories.OfferingRepository;
 import br.com.byg.barbershop.security.enums.Role;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,6 +40,7 @@ public class AppointmentService {
     private final BarberRepository barberRepository;
     private final OfferingRepository offeringRepository;
     private final BusinessHoursService businessHoursService;
+    private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
 
     @Transactional
@@ -60,6 +64,7 @@ public class AppointmentService {
         } catch (DataIntegrityViolationException ex) {
             throw translateOverlap(ex);
         }
+        eventPublisher.publishEvent(AppointmentCreated.of(appointment));
         return new AppointmentResponseDTO(appointment);
     }
 
@@ -92,6 +97,7 @@ public class AppointmentService {
             throw new ConflictException("Não é possível cancelar um agendamento que já começou.");
         }
         appointment.cancel(now);
+        eventPublisher.publishEvent(AppointmentCancelled.of(appointment, role));
     }
 
     private static RuntimeException translateOverlap(DataIntegrityViolationException ex) {

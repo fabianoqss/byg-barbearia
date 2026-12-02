@@ -4,6 +4,8 @@ import br.com.byg.barbershop.appointment.dto.request.AppointmentRequestDTO;
 import br.com.byg.barbershop.appointment.dto.response.AppointmentResponseDTO;
 import br.com.byg.barbershop.appointment.entities.Appointment;
 import br.com.byg.barbershop.appointment.enums.AppointmentStatus;
+import br.com.byg.barbershop.appointment.events.AppointmentCancelled;
+import br.com.byg.barbershop.appointment.events.AppointmentCreated;
 import br.com.byg.barbershop.appointment.repositories.AppointmentRepository;
 import br.com.byg.barbershop.barber.entities.Barber;
 import br.com.byg.barbershop.barber.repositories.BarberRepository;
@@ -20,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 
 import java.math.BigDecimal;
@@ -60,6 +63,9 @@ class AppointmentServiceTest {
     @Mock
     private BusinessHoursService businessHoursService;
 
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
+
     private AppointmentService appointmentService;
 
     private final Customer customer = new Customer(7L, "Ana", "ana@example.com", "11910000001", "{bcrypt}hash");
@@ -70,7 +76,7 @@ class AppointmentServiceTest {
     @BeforeEach
     void setUp() {
         appointmentService = new AppointmentService(appointmentRepository, customerRepository, barberRepository,
-                offeringRepository, businessHoursService, Clock.fixed(NOW, ZoneOffset.UTC));
+                offeringRepository, businessHoursService, eventPublisher, Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     @Test
@@ -87,6 +93,8 @@ class AppointmentServiceTest {
         assertThat(response.endAt()).isEqualTo(Instant.parse("2026-12-10T13:30:00Z"));
         assertThat(response.status()).isEqualTo(AppointmentStatus.SCHEDULED);
         then(appointmentRepository).should().saveAndFlush(any(Appointment.class));
+        then(eventPublisher).should().publishEvent(new AppointmentCreated(null, 7L, "Ana", 1L, "Rafael", "Corte",
+                Instant.parse("2026-12-10T13:00:00Z"), Instant.parse("2026-12-10T13:30:00Z")));
     }
 
     @Test
@@ -149,6 +157,7 @@ class AppointmentServiceTest {
         assertThatThrownBy(() -> appointmentService.createAppointment(7L, request()))
                 .isInstanceOf(ConflictException.class)
                 .hasMessage("Esse horário não está mais disponível com esse barbeiro.");
+        then(eventPublisher).shouldHaveNoInteractions();
     }
 
     @Test
@@ -200,6 +209,8 @@ class AppointmentServiceTest {
         appointmentService.cancelAppointment(1L, Role.BARBER, 10L);
 
         assertThat(appointment.getStatus()).isEqualTo(AppointmentStatus.CANCELLED);
+        then(eventPublisher).should().publishEvent(new AppointmentCancelled(null, 7L, "Ana", 1L, "Rafael", "Corte",
+                START.toInstant(), Role.BARBER));
     }
 
     @Test
@@ -232,6 +243,7 @@ class AppointmentServiceTest {
         appointmentService.cancelAppointment(7L, Role.CUSTOMER, 10L);
 
         assertThat(appointment.getCancelledAt()).isEqualTo(firstCancellation);
+        then(eventPublisher).shouldHaveNoInteractions();
     }
 
     private Appointment scheduled(OffsetDateTime startAt) {
