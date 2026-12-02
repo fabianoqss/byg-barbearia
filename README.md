@@ -81,13 +81,24 @@ Pré-requisitos: JDK 25 e Docker com Compose.
    docker compose -f infra/docker-compose.yml --env-file infra/.env up -d --wait
    ```
 
-3. Rode a aplicação com as variáveis carregadas:
+3. Rode a aplicação com as variáveis carregadas e o perfil `dev`:
 
    ```bash
    set -a; . infra/.env; set +a
    cd backend
-   ./mvnw spring-boot:run
+   ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
    ```
+
+### Dados fictícios de desenvolvimento
+
+O perfil `dev` inclui `db/dev` nas locations do Flyway, que aplica as migrations repetíveis `R__seed_dev_*.sql` depois das versionadas. Elas criam usuários fictícios (domínio `example.com`) e não rodam fora do perfil `dev`. Com esses barbeiros cadastrados, o barbeiro inicial (`BYG_BARBER_*`) não é criado.
+
+| Perfil | Quantidade | Login (e-mail ou telefone) | Senha |
+|---|---|---|---|
+| Barbeiro | 3 | `rafael.moreira@example.com`, `lucas.andrade@example.com`, `diego.carvalho@example.com` (`11900000001` a `11900000003`) | `barbeiro123` |
+| Cliente | 10 | `ana.lima@example.com`, `bruno.teixeira@example.com` … (`11910000001` a `11910000010`) | `cliente123` |
+
+Depois de usar o perfil `dev`, rode sempre com ele nesse banco: sem ele o Flyway não encontra as migrations do seed já aplicadas e recusa subir. Para voltar a um banco limpo, use `docker compose -f infra/docker-compose.yml down -v`.
 
 | Variável | Uso |
 |---|---|
