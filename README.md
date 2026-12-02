@@ -20,7 +20,7 @@ Sistema web de agendamento online para a **BYG Barbearia**. O cliente escolhe o 
 
 | Camada | Tecnologia |
 |---|---|
-| Back-end | Java 25, Spring Boot 4, Spring Modulith, Spring Data JPA, Spring Security |
+| Back-end | Java 25, Spring Boot 4, Spring Data JPA, Spring Security |
 | Front-end | Angular |
 | Banco de dados | PostgreSQL, migrations com Flyway |
 | Integrações | Google Calendar API (OAuth), WhatsApp Cloud API |
@@ -28,11 +28,12 @@ Sistema web de agendamento online para a **BYG Barbearia**. O cliente escolhe o 
 
 ## Arquitetura
 
-O back-end é um **monolito modular**: um único projeto Spring, empacotado em um único `.jar`, dividido em módulos com fronteiras verificadas pelo [Spring Modulith](https://spring.io/projects/spring-modulith). A escolha evita a complexidade operacional de microsserviços (o sistema atende uma barbearia e roda em uma VPS) sem abrir mão de um código organizado por domínio.
+O back-end é um **monolito** organizado em **pacotes por funcionalidade**: um único projeto Spring, empacotado em um único `.jar`. A escolha evita a complexidade operacional de microsserviços (o sistema atende uma barbearia e roda em uma VPS) e mantém a estrutura simples, sem camadas de modularização que o tamanho do projeto não pede.
 
 ```
 br.com.byg.barbershop
-├── scheduling    serviços, horários e regra de conflito
+├── offering      serviços oferecidos (corte, barba…)
+├── appointment   agendamentos, horários disponíveis e regra de conflito
 ├── customer
 ├── barber
 ├── security      login por sessão
@@ -41,20 +42,19 @@ br.com.byg.barbershop
 └── common        tratamento global de erros
 ```
 
-- As classes no pacote raiz de cada módulo formam sua API pública; o subpacote `internal/` é privado.
-- Nenhum módulo acessa o `internal` de outro, e não há dependências circulares. Um teste com `ApplicationModules.verify()` garante essas regras no build.
+Cada pacote se divide por camada (`controllers`, `dto`, `entities`, `repositories`, `services`).
 
-### Comunicação por eventos
+### Integrações por eventos
 
 ```mermaid
 flowchart LR
-    A[scheduling] -- AppointmentCreated / AppointmentCancelled --> N[notification]
+    A[appointment] -- AppointmentCreated / AppointmentCancelled --> N[notification]
     A -- AppointmentCreated / AppointmentCancelled --> C[calendar]
     N --> W[WhatsApp Cloud API]
     C --> G[Google Calendar API]
 ```
 
-O módulo `scheduling` não conhece quem reage aos seus eventos. `notification` e `calendar` escutam com `@ApplicationModuleListener`: o processamento ocorre após o commit, de forma assíncrona e em transação própria. O registro de publicação de eventos do Spring Modulith (JPA) guarda os eventos ainda não processados e os republica quando a aplicação reinicia, então uma falha no WhatsApp ou no Google não perde nem desfaz o agendamento.
+O pacote `appointment` não conhece quem reage aos seus eventos. `notification` e `calendar` escutam com `@TransactionalEventListener` após o commit, de forma assíncrona, então uma falha no WhatsApp ou no Google não desfaz o agendamento. Cada integração registra o que já processou, e uma tarefa agendada reprocessa o que falhou.
 
 ## Estrutura do repositório
 
