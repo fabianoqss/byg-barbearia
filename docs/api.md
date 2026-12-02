@@ -55,7 +55,7 @@ Regras: `name` até 100 caracteres; `email` válido; `phone` com DDD, só dígit
 | `DELETE /api/offerings/{id}` | barbeiro | `204` (desativa) |
 
 ```json
-Offering = { "id": 3, "name": "Cabelo + Barba", "durationMinutes": 60, "price": 65.00 }
+Offering = { "id": 3, "name": "Cabelo + Barba", "durationMinutes": 60, "price": 80.00 }
 ```
 
 Corpo de `POST`/`PUT`: `{ "name", "durationMinutes" (5 a 480), "price" (>= 0, 2 casas) }`.
@@ -119,14 +119,14 @@ Um horário aparece só se o serviço inteiro (início + duração) cabe no expe
 ```json
 Appointment = {
   "id": 1, "barberId": 1, "barberName": "Rafael Moreira",
-  "offeringName": "Cabelo + Barba", "price": 65.00,
+  "offeringName": "Cabelo + Barba", "price": 80.00,
   "startAt": "2026-12-03T18:00:00Z", "endAt": "2026-12-03T19:00:00Z",
   "status": "SCHEDULED"
 }
 
 BarberAppointment = {
   "id": 1, "customerName": "Ana Beatriz Lima", "customerPhone": "11910000001",
-  "offeringName": "Cabelo + Barba", "price": 65.00,
+  "offeringName": "Cabelo + Barba", "price": 80.00,
   "startAt": "2026-12-03T18:00:00Z", "endAt": "2026-12-03T19:00:00Z",
   "status": "SCHEDULED"
 }
