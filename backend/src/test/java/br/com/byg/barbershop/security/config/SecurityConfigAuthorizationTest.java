@@ -36,6 +36,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -159,6 +160,22 @@ class SecurityConfigAuthorizationTest {
     void shouldReturnForbiddenWhenBarberPostsAppointment() throws Exception {
         mockMvc.perform(postAppointment().with(user("barber").roles("BARBER")).with(csrf()))
                 .andExpect(status().isForbidden());
+
+        then(appointmentService).shouldHaveNoInteractions();
+    }
+
+    @Test
+    void shouldReturnForbiddenWhenBarberListsCustomerAppointments() throws Exception {
+        mockMvc.perform(get("/api/appointments/me").with(user("barber").roles("BARBER")))
+                .andExpect(status().isForbidden());
+
+        then(appointmentService).shouldHaveNoInteractions();
+    }
+
+    @Test
+    void shouldReturnUnauthorizedWhenAnonymousUserCancelsAppointment() throws Exception {
+        mockMvc.perform(patch("/api/appointments/10/cancel").with(csrf()))
+                .andExpect(status().isUnauthorized());
 
         then(appointmentService).shouldHaveNoInteractions();
     }

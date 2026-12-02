@@ -112,6 +112,20 @@ class AppointmentRepositoryTest {
     }
 
     @Test
+    void shouldListCustomerAppointmentsNewestFirstWithBarberLoaded() {
+        appointmentRepository.saveAndFlush(schedule(ana, rafael, TEN_AM));
+        appointmentRepository.saveAndFlush(schedule(ana, lucas, TEN_AM.plusSeconds(3600)));
+        appointmentRepository.saveAndFlush(schedule(bruno, rafael, TEN_AM.plusSeconds(7200)));
+        entityManager.clear();
+
+        var appointments = appointmentRepository.findAllByCustomerIdWithBarber(ana.getId());
+
+        assertThat(appointments)
+                .extracting(appointment -> appointment.getBarber().getName())
+                .containsExactly("Lucas", "Rafael");
+    }
+
+    @Test
     void shouldBlockTheWholeDurationOfAOneHourOffering() {
         Instant threePm = Instant.parse("2026-12-10T18:00:00Z");
         appointmentRepository.saveAndFlush(Appointment.schedule(ana, rafael, haircutAndBeard, threePm, NOW));

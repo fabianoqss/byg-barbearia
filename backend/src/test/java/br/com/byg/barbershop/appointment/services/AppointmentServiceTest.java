@@ -13,6 +13,7 @@ import br.com.byg.barbershop.customer.entities.Customer;
 import br.com.byg.barbershop.customer.repositories.CustomerRepository;
 import br.com.byg.barbershop.offering.entities.Offering;
 import br.com.byg.barbershop.offering.repositories.OfferingRepository;
+import br.com.byg.barbershop.security.enums.Role;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -27,6 +28,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -134,6 +136,72 @@ class AppointmentServiceTest {
 
         assertThatThrownBy(() -> appointmentService.createAppointment(7L, request()))
                 .isSameAs(unrelated);
+    }
+
+    @Test
+    void shouldListCustomerAppointments() {
+        given(appointmentRepository.findAllByCustomerIdWithBarber(7L)).willReturn(List.of(scheduled(START)));
+
+        assertThat(appointmentService.listCustomerAppointments(7L))
+                .singleElement()
+                .satisfies(appointment -> assertThat(appointment.barberName()).isEqualTo("Rafael"));
+    }
+
+    @Test
+    void shouldCancelWhenCustomerOwnsTheAppointment() {
+        Appointment appointment = scheduled(START);
+        given(appointmentRepository.findById(10L)).willReturn(Optional.of(appointment));
+
+        appointmentService.cancelAppointment(7L, Role.CUSTOMER, 10L);
+
+        assertThat(appointment.getStatus()).isEqualTo(AppointmentStatus.CANCELLED);
+        assertThat(appointment.getCancelledAt()).isEqualTo(NOW);
+    }
+
+    @Test
+    void shouldCancelWhenBarberCancelsAnyAppointment() {
+        Appointment appointment = scheduled(START);
+        given(appointmentRepository.findById(10L)).willReturn(Optional.of(appointment));
+
+        appointmentService.cancelAppointment(1L, Role.BARBER, 10L);
+
+        assertThat(appointment.getStatus()).isEqualTo(AppointmentStatus.CANCELLED);
+    }
+
+    @Test
+    void shouldThrowNotFoundWhenAnotherCustomerTriesToCancel() {
+        Appointment appointment = scheduled(START);
+        given(appointmentRepository.findById(10L)).willReturn(Optional.of(appointment));
+
+        assertThatThrownBy(() -> appointmentService.cancelAppointment(99L, Role.CUSTOMER, 10L))
+                .isInstanceOf(ResourceNotFoundException.class);
+        assertThat(appointment.getStatus()).isEqualTo(AppointmentStatus.SCHEDULED);
+    }
+
+    @Test
+    void shouldThrowConflictWhenAppointmentAlreadyStarted() {
+        Appointment appointment = scheduled(OffsetDateTime.ofInstant(NOW.minusSeconds(60), ZoneOffset.UTC));
+        given(appointmentRepository.findById(10L)).willReturn(Optional.of(appointment));
+
+        assertThatThrownBy(() -> appointmentService.cancelAppointment(7L, Role.CUSTOMER, 10L))
+                .isInstanceOf(ConflictException.class)
+                .hasMessage("Não é possível cancelar um agendamento que já começou.");
+    }
+
+    @Test
+    void shouldKeepCancellationUnchangedWhenAlreadyCancelled() {
+        Appointment appointment = scheduled(START);
+        Instant firstCancellation = NOW.minusSeconds(3600);
+        appointment.cancel(firstCancellation);
+        given(appointmentRepository.findById(10L)).willReturn(Optional.of(appointment));
+
+        appointmentService.cancelAppointment(7L, Role.CUSTOMER, 10L);
+
+        assertThat(appointment.getCancelledAt()).isEqualTo(firstCancellation);
+    }
+
+    private Appointment scheduled(OffsetDateTime startAt) {
+        return Appointment.schedule(customer, barber, haircut, startAt.toInstant(), NOW.minusSeconds(86_400));
     }
 
     private void givenCustomerBarberAndOffering(Offering offering) {

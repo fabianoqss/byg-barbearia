@@ -5,6 +5,7 @@ import br.com.byg.barbershop.appointment.dto.response.AppointmentResponseDTO;
 import br.com.byg.barbershop.appointment.enums.AppointmentStatus;
 import br.com.byg.barbershop.appointment.services.AppointmentService;
 import br.com.byg.barbershop.common.exceptions.ConflictException;
+import br.com.byg.barbershop.common.exceptions.ResourceNotFoundException;
 import br.com.byg.barbershop.security.enums.Role;
 import br.com.byg.barbershop.security.principal.AuthenticatedUser;
 import org.junit.jupiter.api.Test;
@@ -18,14 +19,18 @@ import org.springframework.test.web.servlet.ResultActions;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.util.List;
 
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
+import static org.mockito.BDDMockito.willThrow;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -87,6 +92,36 @@ class AppointmentControllerTest {
         postAppointment(appointmentJson(1L, 2L, OffsetDateTime.now().plusDays(1).toString()))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value("Esse horário não está mais disponível com esse barbeiro."));
+    }
+
+    @Test
+    void shouldListAppointmentsOfTheAuthenticatedCustomer() throws Exception {
+        given(appointmentService.listCustomerAppointments(7L))
+                .willReturn(List.of(new AppointmentResponseDTO(10L, 1L, "Rafael", "Corte", new BigDecimal("45.00"),
+                        Instant.parse("2026-12-10T13:00:00Z"), Instant.parse("2026-12-10T13:30:00Z"),
+                        AppointmentStatus.SCHEDULED)));
+
+        mockMvc.perform(get("/api/appointments/me").with(user(CUSTOMER)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(10))
+                .andExpect(jsonPath("$[0].offeringName").value("Corte"));
+    }
+
+    @Test
+    void shouldReturnNoContentWhenCancelling() throws Exception {
+        mockMvc.perform(patch("/api/appointments/10/cancel").with(user(CUSTOMER)).with(csrf()))
+                .andExpect(status().isNoContent());
+
+        then(appointmentService).should().cancelAppointment(7L, Role.CUSTOMER, 10L);
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenCancellingAppointmentOfAnotherCustomer() throws Exception {
+        willThrow(new ResourceNotFoundException("Agendamento não encontrado."))
+                .given(appointmentService).cancelAppointment(7L, Role.CUSTOMER, 10L);
+
+        mockMvc.perform(patch("/api/appointments/10/cancel").with(user(CUSTOMER)).with(csrf()))
+                .andExpect(status().isNotFound());
     }
 
     private ResultActions postAppointment(String body) throws Exception {

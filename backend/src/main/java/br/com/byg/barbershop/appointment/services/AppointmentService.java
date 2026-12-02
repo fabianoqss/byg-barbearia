@@ -12,6 +12,7 @@ import br.com.byg.barbershop.customer.entities.Customer;
 import br.com.byg.barbershop.customer.repositories.CustomerRepository;
 import br.com.byg.barbershop.offering.entities.Offering;
 import br.com.byg.barbershop.offering.repositories.OfferingRepository;
+import br.com.byg.barbershop.security.enums.Role;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -19,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -51,6 +53,28 @@ public class AppointmentService {
             throw translateOverlap(ex);
         }
         return new AppointmentResponseDTO(appointment);
+    }
+
+    @Transactional(readOnly = true)
+    public List<AppointmentResponseDTO> listCustomerAppointments(Long customerId) {
+        return appointmentRepository.findAllByCustomerIdWithBarber(customerId).stream()
+                .map(AppointmentResponseDTO::new)
+                .toList();
+    }
+
+    @Transactional
+    public void cancelAppointment(Long userId, Role role, Long appointmentId) {
+        Appointment appointment = appointmentRepository.findById(appointmentId)
+                .filter(found -> role == Role.BARBER || found.getCustomer().getId().equals(userId))
+                .orElseThrow(() -> new ResourceNotFoundException("Agendamento não encontrado."));
+        if (!appointment.isScheduled()) {
+            return;
+        }
+        Instant now = Instant.now(clock);
+        if (!appointment.getStartAt().isAfter(now)) {
+            throw new ConflictException("Não é possível cancelar um agendamento que já começou.");
+        }
+        appointment.cancel(now);
     }
 
     private static RuntimeException translateOverlap(DataIntegrityViolationException ex) {
