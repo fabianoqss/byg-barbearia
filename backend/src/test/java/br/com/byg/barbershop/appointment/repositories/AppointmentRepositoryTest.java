@@ -41,6 +41,7 @@ class AppointmentRepositoryTest {
     private Barber rafael;
     private Barber lucas;
     private Offering haircut;
+    private Offering haircutAndBeard;
 
     @BeforeEach
     void setUp() {
@@ -51,6 +52,7 @@ class AppointmentRepositoryTest {
         lucas = entityManager.persist(new Barber(null, "Lucas", "lucas@example.com", "11900000002",
                 "11144477735", LocalDate.of(1992, 7, 22), "{bcrypt}hash"));
         haircut = entityManager.persist(new Offering(null, "Corte", 30, new BigDecimal("45.00"), true));
+        haircutAndBeard = entityManager.persist(new Offering(null, "Cabelo + Barba", 60, new BigDecimal("70.00"), true));
     }
 
     @Test
@@ -107,6 +109,26 @@ class AppointmentRepositoryTest {
         Appointment rebooked = appointmentRepository.saveAndFlush(schedule(bruno, rafael, TEN_AM));
 
         assertThat(rebooked.getId()).isNotNull();
+    }
+
+    @Test
+    void shouldBlockTheWholeDurationOfAOneHourOffering() {
+        Instant threePm = Instant.parse("2026-12-10T18:00:00Z");
+        appointmentRepository.saveAndFlush(Appointment.schedule(ana, rafael, haircutAndBeard, threePm, NOW));
+
+        assertThatThrownBy(() -> appointmentRepository.saveAndFlush(schedule(bruno, rafael, threePm.plusSeconds(30 * 60))))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("ex_appointment_barber_overlap");
+    }
+
+    @Test
+    void shouldAllowTheNextAppointmentRightAfterAOneHourOffering() {
+        Instant threePm = Instant.parse("2026-12-10T18:00:00Z");
+        appointmentRepository.saveAndFlush(Appointment.schedule(ana, rafael, haircutAndBeard, threePm, NOW));
+
+        Appointment fourPm = appointmentRepository.saveAndFlush(schedule(bruno, rafael, threePm.plusSeconds(60 * 60)));
+
+        assertThat(fourPm.getId()).isNotNull();
     }
 
     private Appointment schedule(Customer customer, Barber barber, Instant startAt) {

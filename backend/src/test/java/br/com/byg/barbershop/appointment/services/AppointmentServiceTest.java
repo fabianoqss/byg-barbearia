@@ -85,8 +85,8 @@ class AppointmentServiceTest {
 
     @Test
     void shouldThrowNotFoundWhenBarberDoesNotExist() {
-        given(customerRepository.getReferenceById(7L)).willReturn(customer);
-        given(barberRepository.findById(1L)).willReturn(Optional.empty());
+        given(customerRepository.findByIdForUpdate(7L)).willReturn(Optional.of(customer));
+        given(barberRepository.findByIdForUpdate(1L)).willReturn(Optional.empty());
 
         assertThatThrownBy(() -> appointmentService.createAppointment(7L, request()))
                 .isInstanceOf(ResourceNotFoundException.class)
@@ -137,8 +137,8 @@ class AppointmentServiceTest {
     }
 
     private void givenCustomerBarberAndOffering(Offering offering) {
-        given(customerRepository.getReferenceById(7L)).willReturn(customer);
-        given(barberRepository.findById(1L)).willReturn(Optional.of(barber));
+        given(customerRepository.findByIdForUpdate(7L)).willReturn(Optional.of(customer));
+        given(barberRepository.findByIdForUpdate(1L)).willReturn(Optional.of(barber));
         given(offeringRepository.findById(2L)).willReturn(Optional.of(offering));
     }
 

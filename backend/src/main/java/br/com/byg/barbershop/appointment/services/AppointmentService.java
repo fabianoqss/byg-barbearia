@@ -35,8 +35,9 @@ public class AppointmentService {
 
     @Transactional
     public AppointmentResponseDTO createAppointment(Long customerId, AppointmentRequestDTO appointmentRequestDTO) {
-        Customer customer = customerRepository.getReferenceById(customerId);
-        Barber barber = barberRepository.findById(appointmentRequestDTO.barberId())
+        Customer customer = customerRepository.findByIdForUpdate(customerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Cliente não encontrado."));
+        Barber barber = barberRepository.findByIdForUpdate(appointmentRequestDTO.barberId())
                 .orElseThrow(() -> new ResourceNotFoundException("Barbeiro não encontrado."));
         Offering offering = offeringRepository.findById(appointmentRequestDTO.offeringId())
                 .filter(Offering::isActive)

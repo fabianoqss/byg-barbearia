@@ -19,6 +19,7 @@ CREATE TABLE appointment (
     CONSTRAINT ck_appointment_price CHECK (price >= 0),
     CONSTRAINT ck_appointment_status CHECK (status IN ('SCHEDULED', 'CANCELLED')),
     CONSTRAINT ck_appointment_cancelled_at CHECK ((status = 'CANCELLED') = (cancelled_at IS NOT NULL)),
+    CONSTRAINT ck_appointment_cancelled_after_created CHECK (cancelled_at >= created_at),
     CONSTRAINT ex_appointment_barber_overlap EXCLUDE USING gist (
         barber_id WITH =,
         tstzrange(start_at, end_at, '[)') WITH &&
@@ -30,4 +31,5 @@ CREATE TABLE appointment (
 );
 
 CREATE INDEX ix_appointment_customer_start ON appointment (customer_id, start_at);
+CREATE INDEX ix_appointment_barber_start ON appointment (barber_id, start_at);
 CREATE INDEX ix_appointment_offering ON appointment (offering_id);
