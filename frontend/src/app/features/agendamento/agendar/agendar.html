@@ -38,6 +38,11 @@
 } @else {
   <main class="mx-auto w-full max-w-280 px-5 py-6 sm:px-6 lg:py-10">
     <h1 class="titulo-pagina mb-6">Agendar horário</h1>
+    @if (!autenticado() && telegramPendente()) {
+      <p class="mb-6 text-sm text-muted">
+        Entre ou crie sua conta para receber a confirmação no Telegram.
+      </p>
+    }
     <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
       <div class="flex min-w-0 flex-col gap-6">
         <section id="servico" aria-labelledby="titulo-servico" class="flex flex-col gap-2.5">

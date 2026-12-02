@@ -2,9 +2,10 @@ import { ChangeDetectionStrategy, Component, DestroyRef, inject } from '@angular
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterOutlet } from '@angular/router';
 import { AuthService } from './core/auth/auth.service';
+import { AvisoTelegram } from './core/layout/aviso-telegram/aviso-telegram';
 
 @Component({
-  imports: [RouterOutlet],
+  imports: [AvisoTelegram, RouterOutlet],
   selector: 'byg-root',
   templateUrl: './app.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

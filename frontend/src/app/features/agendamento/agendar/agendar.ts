@@ -20,6 +20,7 @@ import { BarbeariaApi } from '../../../core/api/barbearia-api.service';
 import { erroConsulta, mensagemApi } from '../../../core/api/problema-api';
 import { AuthService } from '../../../core/auth/auth.service';
 import { Navegacao } from '../../../core/layout/navegacao/navegacao';
+import { TokenTelegramPendenteService } from '../../../core/notificacoes/token-telegram-pendente.service';
 import { AgendamentoCliente } from '../../../shared/models/agendamento';
 import { DataNoFuso } from '../../../shared/pipes/data-no-fuso';
 import { Duracao } from '../../../shared/pipes/duracao';
@@ -64,6 +65,7 @@ export class Agendar {
   protected readonly expediente = rxResource({ stream: () => this.barbearia.obterExpediente() });
   protected readonly erroConsulta = erroConsulta;
   protected readonly autenticado = this.auth.autenticado;
+  protected readonly telegramPendente = inject(TokenTelegramPendenteService).pendencia;
   protected readonly barbeiroLogado = computed(() => this.auth.papel() === 'BARBEIRO');
   protected readonly fusoHorario = computed(() =>
     this.expediente.hasValue() ? this.expediente.value().fusoHorario : null,

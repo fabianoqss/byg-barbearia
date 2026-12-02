@@ -1,7 +1,8 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
+import { capturarTokenTelegram } from './core/notificacoes/capturar-token-telegram';
 
-export const routes: Routes = [
+const rotas: Routes = [
   {
     path: '',
     pathMatch: 'full',
@@ -38,5 +39,12 @@ export const routes: Routes = [
     data: { papel: 'BARBEIRO' },
     loadComponent: () => import('./features/painel/painel').then((m) => m.Painel),
   },
+];
+
+export const routes: Routes = [
+  ...rotas.map((rota) => ({
+    ...rota,
+    canMatch: [capturarTokenTelegram, ...(rota.canMatch ?? [])],
+  })),
   { path: '**', redirectTo: '' },
 ];
