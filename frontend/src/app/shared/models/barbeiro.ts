@@ -1,5 +1,5 @@
 export interface Barbeiro {
-  id: string;
+  id: number;
   nome: string;
   iniciais: string;
 }

@@ -1,0 +1,73 @@
+<byg-navegacao />
+
+<main class="mx-auto flex w-full max-w-214 flex-col gap-6 px-5 py-8 sm:px-6 sm:py-12">
+  <h1 class="titulo-pagina">Meus agendamentos</h1>
+  <div
+    role="status"
+    aria-live="polite"
+    class="empty:sr-only text-sm"
+    [class.text-danger]="aviso()?.erro"
+  >
+    {{ aviso()?.texto }}
+  </div>
+  <byg-estado-consulta
+    [carregando]="expediente.isLoading()"
+    [erro]="erroConsulta(expediente, 'Não foi possível carregar o fuso horário da barbearia.')"
+    mensagem="Carregando expediente…"
+    (tentarNovamente)="expediente.reload()"
+  />
+  <byg-estado-consulta
+    [carregando]="agendamentos.isLoading()"
+    [erro]="erroConsulta(agendamentos, 'Não foi possível carregar seus agendamentos.')"
+    mensagem="Carregando seus agendamentos…"
+    (tentarNovamente)="agendamentos.reload()"
+  />
+
+  @if (expediente.hasValue() && agendamentos.hasValue()) {
+    @let fuso = expediente.value().fusoHorario;
+    @for (grupo of grupos(); track grupo.titulo) {
+      <section class="flex flex-col gap-3" [attr.aria-labelledby]="'grupo-' + $index">
+        <h2 class="titulo-secao" [id]="'grupo-' + $index">{{ grupo.titulo }}</h2>
+        @if (grupo.itens.length) {
+          <ul class="flex flex-col gap-3">
+            @for (item of grupo.itens; track item.id) {
+              <li
+                class="grid gap-3 rounded-xl border border-border bg-panel p-4 sm:grid-cols-[1fr_auto] sm:p-5"
+              >
+                <div class="flex flex-col gap-1">
+                  <h3 class="font-semibold">{{ item.servico }}</h3>
+                  <p class="text-sm text-muted">{{ item.barbeiro }}</p>
+                  <time class="text-sm" [attr.datetime]="item.inicio">{{
+                    item.inicio | dataNoFuso: fuso
+                  }}</time>
+                </div>
+                <div
+                  class="flex flex-wrap items-baseline justify-between gap-2 sm:flex-col sm:items-end sm:justify-start"
+                >
+                  <strong>{{ item.preco | moeda }}</strong>
+                  <span class="text-sm text-muted">{{
+                    item.situacao === 'AGENDADO' ? 'Agendado' : 'Cancelado'
+                  }}</span>
+                </div>
+                @if (grupo.permitirCancelamento) {
+                  @let estado = estadoCancelamentos()[item.id];
+                  <byg-cancelar-agendamento
+                    class="sm:col-span-2"
+                    [enviando]="estado === 'enviando'"
+                    [concluido]="estado === 'concluido'"
+                    (confirmado)="cancelar(item.id)"
+                  />
+                }
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="text-sm text-muted">{{ grupo.vazio }}</p>
+          @if (grupo.permitirCancelamento) {
+            <a routerLink="/agendar" class="botao-primario self-start">Agendar horário</a>
+          }
+        }
+      </section>
+    }
+  }
+</main>

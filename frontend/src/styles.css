@@ -44,3 +44,40 @@
     animation-duration: 1ms;
   }
 }
+
+@layer components {
+  .titulo-pagina {
+    @apply font-display text-3xl font-semibold tracking-[0.06em] uppercase sm:text-4xl;
+  }
+
+  .titulo-secao {
+    @apply font-display text-xl font-semibold tracking-[0.06em] uppercase;
+  }
+
+  .campo {
+    @apply h-12 w-full rounded-field border border-border bg-surface px-3 text-base text-text aria-invalid:border-danger;
+  }
+
+  .botao-primario,
+  .botao-secundario {
+    @apply inline-flex min-h-12 cursor-pointer items-center justify-center rounded-field px-4 text-center no-underline disabled:cursor-default disabled:opacity-55;
+  }
+
+  .botao-primario {
+    @apply bg-primary font-display font-semibold tracking-[0.1em] text-primary-foreground uppercase enabled:hover:bg-white;
+  }
+
+  a.botao-primario:hover {
+    @apply bg-white text-primary-foreground;
+  }
+
+  .botao-secundario {
+    @apply border border-border bg-surface text-sm font-medium text-text enabled:hover:border-muted;
+  }
+}
+
+@layer base {
+  :is(a, button, input):focus-visible {
+    @apply outline-2 outline-offset-2 outline-neutral-300;
+  }
+}

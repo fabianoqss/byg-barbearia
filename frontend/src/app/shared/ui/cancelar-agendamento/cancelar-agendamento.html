@@ -1,0 +1,28 @@
+@if (!concluido()) {
+  <div class="flex flex-wrap items-center gap-2">
+    <button
+      type="button"
+      class="botao-secundario"
+      [disabled]="enviando()"
+      [attr.aria-expanded]="confirmando()"
+      (click)="alternarConfirmacao()"
+    >
+      {{ confirmando() ? 'Manter agendamento' : 'Cancelar agendamento' }}
+    </button>
+    @if (confirmando()) {
+      <button
+        type="button"
+        class="botao-secundario"
+        [disabled]="enviando()"
+        (click)="confirmado.emit()"
+      >
+        Confirmar cancelamento
+      </button>
+    }
+  </div>
+  <div role="status" aria-live="polite" class="empty:sr-only text-sm text-muted">
+    @if (enviando()) {
+      Cancelando agendamento…
+    }
+  </div>
+}

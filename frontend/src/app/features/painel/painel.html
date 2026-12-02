@@ -1,0 +1,125 @@
+<byg-navegacao />
+
+<main class="mx-auto flex w-full max-w-240 flex-col gap-6 px-5 py-8 sm:px-6 sm:py-12">
+  <h1 class="titulo-pagina">Painel do barbeiro</h1>
+  <byg-estado-consulta
+    [carregando]="expediente.isLoading()"
+    [erro]="erroConsulta(expediente, 'Não foi possível carregar o fuso horário da barbearia.')"
+    mensagem="Carregando expediente…"
+    (tentarNovamente)="expediente.reload()"
+  />
+  @if (fusoHorario(); as fuso) {
+    <div class="flex flex-wrap items-end gap-2">
+      <button
+        type="button"
+        class="botao-secundario w-12"
+        aria-label="Dia anterior"
+        (click)="mudarDia(-1)"
+      >
+        ‹
+      </button>
+      <label for="dia-painel" class="flex min-w-0 flex-1 flex-col gap-1.5 text-sm sm:max-w-66">
+        Dia da agenda
+        <input
+          #campoData
+          id="dia-painel"
+          type="date"
+          class="campo"
+          [value]="data() ?? ''"
+          (change)="selecionarData(campoData)"
+        />
+      </label>
+      <button
+        type="button"
+        class="botao-secundario w-12"
+        aria-label="Próximo dia"
+        (click)="mudarDia(1)"
+      >
+        ›
+      </button>
+    </div>
+
+    <div
+      role="status"
+      aria-live="polite"
+      class="empty:sr-only text-sm"
+      [class.text-danger]="aviso()?.erro"
+    >
+      {{ aviso()?.texto }}
+    </div>
+    <byg-estado-consulta
+      [carregando]="agendamentos.isLoading()"
+      [erro]="erroConsulta(agendamentos, 'Não foi possível carregar a agenda deste dia.')"
+      mensagem="Carregando agenda do dia…"
+      (tentarNovamente)="agendamentos.reload()"
+    />
+
+    @if (agendamentos.hasValue()) {
+      <section class="rounded-xl border border-border bg-panel p-5" aria-labelledby="titulo-total">
+        <h2 class="titulo-secao" id="titulo-total">Total do dia</h2>
+        <dl class="mt-4 grid grid-cols-2 gap-3">
+          <div>
+            <dt class="text-sm text-muted">Agendamentos</dt>
+            <dd class="font-display text-2xl">{{ total().agendados }}</dd>
+          </div>
+          <div>
+            <dt class="text-sm text-muted">Receita prevista</dt>
+            <dd class="font-display text-2xl">{{ total().receita | moeda }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="flex flex-col gap-3" aria-labelledby="titulo-agenda">
+        <h2 class="titulo-secao" id="titulo-agenda">Agendamentos</h2>
+        @if (lista().length) {
+          <ul class="flex flex-col gap-3">
+            @for (item of lista(); track item.id) {
+              <li
+                class="grid gap-3 rounded-xl border border-border bg-panel p-4 sm:grid-cols-[auto_1fr_auto] sm:gap-x-6 sm:p-5"
+              >
+                <p class="font-display text-xl whitespace-nowrap">
+                  <time [attr.datetime]="item.inicio">{{
+                    item.inicio | dataNoFuso: fuso : 'hora'
+                  }}</time>–<time [attr.datetime]="item.fim">{{
+                    item.fim | dataNoFuso: fuso : 'hora'
+                  }}</time>
+                </p>
+                <div>
+                  @let telefone = formatarTelefone(item.telefone);
+                  <h3 class="font-semibold">{{ item.cliente }}</h3>
+                  <p class="text-sm text-muted">{{ item.servico }}</p>
+                  <a
+                    [href]="'https://wa.me/55' + item.telefone"
+                    class="inline-flex min-h-11 items-center text-sm"
+                    [attr.aria-label]="'WhatsApp de ' + item.cliente + ', ' + telefone"
+                  >
+                    {{ telefone }}
+                  </a>
+                </div>
+                <div
+                  class="flex flex-wrap items-baseline justify-between gap-2 sm:flex-col sm:items-end sm:justify-start"
+                >
+                  <strong>{{ item.preco | moeda }}</strong>
+                  <span class="text-sm text-muted">{{
+                    item.situacao === 'AGENDADO' ? 'Agendado' : 'Cancelado'
+                  }}</span>
+                </div>
+                @if (idsCancelaveis().includes(item.id)) {
+                  @let estado = estadoCancelamentos()[item.id];
+                  <byg-cancelar-agendamento
+                    class="sm:col-start-2 sm:col-end-4"
+                    [enviando]="estado === 'enviando'"
+                    [concluido]="estado === 'concluido'"
+                    (confirmado)="cancelar(item.id)"
+                  />
+                }
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="text-sm text-muted" role="status">Nenhum agendamento para este dia.</p>
+        }
+      </section>
+    }
+  }
+</main>

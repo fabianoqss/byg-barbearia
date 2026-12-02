@@ -1,0 +1,13 @@
+<div role="status" aria-live="polite" class="text-sm text-muted empty:sr-only">
+  @if (carregando()) {
+    <p>{{ mensagem() }}</p>
+  }
+  @if (erro(); as detalhe) {
+    <p class="text-danger">{{ detalhe }}</p>
+  }
+</div>
+@if (erro()) {
+  <button type="button" class="botao-secundario mt-2" (click)="tentarNovamente.emit()">
+    Tentar novamente
+  </button>
+}

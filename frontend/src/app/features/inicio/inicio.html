@@ -1,60 +1,4 @@
-<header class="border-b border-divider bg-bg">
-  <div
-    class="mx-auto flex max-w-280 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-4 sm:px-6"
-  >
-    <a
-      routerLink="/"
-      fragment="topo"
-      (click)="rolarPara('topo')"
-      class="flex items-center gap-3 font-display text-xl font-semibold tracking-[0.08em] text-neutral-100 uppercase no-underline focus-visible:outline-2 focus-visible:outline-offset-2"
-    >
-      <img
-        src="images/logo-byg.webp"
-        alt=""
-        width="44"
-        height="44"
-        class="size-11 rounded-full object-contain"
-      />
-      {{ barbearia.nome }}
-    </a>
-    <nav
-      aria-label="Navegação principal"
-      class="flex w-full flex-wrap items-center justify-between gap-x-2 gap-y-1 text-sm sm:w-auto sm:justify-start sm:gap-6 sm:text-[15px]"
-    >
-      <a
-        routerLink="/"
-        fragment="servicos"
-        (click)="rolarPara('servicos')"
-        class="inline-flex min-h-11 min-w-11 items-center justify-center text-neutral-300 no-underline hover:text-white"
-        >Serviços</a
-      >
-      <a
-        routerLink="/"
-        fragment="equipe"
-        (click)="rolarPara('equipe')"
-        class="inline-flex min-h-11 min-w-11 items-center justify-center text-neutral-300 no-underline hover:text-white"
-        >Equipe</a
-      >
-      <a
-        routerLink="/"
-        fragment="contato"
-        (click)="rolarPara('contato')"
-        class="inline-flex min-h-11 min-w-11 items-center justify-center text-neutral-300 no-underline hover:text-white"
-        >Contato</a
-      >
-      <a
-        routerLink="/login"
-        class="inline-flex min-h-11 min-w-11 items-center justify-center text-neutral-300 no-underline hover:text-white"
-        >Entrar</a
-      >
-      <a
-        routerLink="/agendar"
-        class="inline-flex h-11 items-center rounded-field bg-primary px-3 font-display font-semibold tracking-[0.1em] text-primary-foreground uppercase no-underline hover:bg-white hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-300 sm:px-5"
-        >Agendar</a
-      >
-    </nav>
-  </div>
-</header>
+<byg-navegacao [inicio]="true" />
 
 <main>
   <section
@@ -130,8 +74,17 @@
     >
       Serviços
     </h2>
+    <byg-estado-consulta
+      [carregando]="servicos.isLoading()"
+      [erro]="erroConsulta(servicos, 'Não foi possível carregar os serviços.')"
+      mensagem="Carregando serviços…"
+      (tentarNovamente)="servicos.reload()"
+    />
+    @if (servicos.hasValue() && servicos.value().length === 0) {
+      <p class="text-sm text-muted" role="status">Nenhum serviço disponível no momento.</p>
+    }
     <div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,300px),1fr))] gap-4">
-      @for (servico of servicos; track servico.id) {
+      @for (servico of servicos.hasValue() ? servicos.value() : []; track servico.id) {
         <article
           class="flex items-center justify-between gap-4 rounded-xl border border-neutral-800 bg-[#141414] px-5.5 py-5"
         >
@@ -139,7 +92,7 @@
             <h3 class="text-[17px] font-semibold text-neutral-100">{{ servico.nome }}</h3>
             <p class="text-sm text-muted">
               {{ servico.duracaoMinutos | duracao }} ·
-              {{ servico.preco | currency: undefined : 'symbol' : '1.0-2' }}
+              {{ servico.preco | moeda }}
             </p>
           </div>
           <a
@@ -166,8 +119,17 @@
     >
       Nossa equipe
     </h2>
+    <byg-estado-consulta
+      [carregando]="barbeiros.isLoading()"
+      [erro]="erroConsulta(barbeiros, 'Não foi possível carregar a equipe.')"
+      mensagem="Carregando equipe…"
+      (tentarNovamente)="barbeiros.reload()"
+    />
+    @if (barbeiros.hasValue() && barbeiros.value().length === 0) {
+      <p class="text-sm text-muted" role="status">Nenhum barbeiro disponível no momento.</p>
+    }
     <div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,240px),1fr))] gap-4">
-      @for (barbeiro of barbeiros; track barbeiro.id) {
+      @for (barbeiro of barbeiros.hasValue() ? barbeiros.value() : []; track barbeiro.id) {
         <article
           class="flex items-center gap-4 rounded-xl border border-neutral-800 bg-[#141414] p-5"
         >
@@ -178,7 +140,7 @@
           >
           <div class="flex flex-col gap-1">
             <h3 class="font-semibold text-neutral-100">{{ barbeiro.nome }}</h3>
-            <p class="text-sm text-muted">Barbeiro · sócio-fundador</p>
+            <p class="text-sm text-muted">Barbeiro</p>
           </div>
         </article>
       }
@@ -221,24 +183,26 @@
         >
           Horários
         </h3>
-        <table aria-labelledby="titulo-horarios" class="w-full text-[15px]">
-          <tbody class="divide-y divide-divider">
-            @for (horario of barbearia.horarios; track horario.rotulo) {
-              <tr>
-                <th scope="row" class="py-3 pr-2 text-left font-normal text-muted">
-                  {{ horario.rotulo }}
-                </th>
-                <td class="py-3 text-right whitespace-nowrap">
-                  @if (horario.expediente; as expediente) {
-                    {{ expediente.inicio }} – {{ expediente.fim }}
-                  } @else {
-                    <span class="text-muted">Fechado</span>
-                  }
-                </td>
-              </tr>
+        <byg-estado-consulta
+          [carregando]="expediente.isLoading()"
+          [erro]="erroConsulta(expediente, 'Não foi possível carregar o expediente.')"
+          mensagem="Carregando expediente…"
+          (tentarNovamente)="expediente.reload()"
+        />
+        @if (expediente.hasValue()) {
+          <ul aria-labelledby="titulo-horarios" class="divide-y divide-divider text-[15px]">
+            @for (horario of horarios(); track horario.rotulo) {
+              <li class="py-2">
+                <span class="text-muted">{{ horario.rotulo }} · </span>{{ horario.texto }}
+              </li>
             }
-          </tbody>
-        </table>
+          </ul>
+          @if (expediente.value().diasAbertos.length) {
+            @for (intervalo of expediente.value().intervalos; track $index) {
+              <p class="text-sm text-muted">Intervalo · {{ faixa(intervalo) }}</p>
+            }
+          }
+        }
       </div>
 
       <div class="flex flex-col gap-4 rounded-xl border border-neutral-800 bg-[#141414] p-7">

@@ -1,9 +1,16 @@
 import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { catchError, map, Observable, of, tap, throwError } from 'rxjs';
-import { CredenciaisLogin } from '../../features/auth/models/credenciais-login';
-import { UsuarioResponse } from '../../features/auth/models/usuario-response';
+import { catchError, defer, finalize, map, Observable, of, tap, throwError } from 'rxjs';
+import { SelecaoPendenteService } from '../agendamento/selecao-pendente.service';
+import { mensagemApi } from '../api/problema-api';
 import { Papel, Usuario } from '../../shared/models/usuario';
+import { AuthenticatedUser } from './authenticated-user';
+import { CredenciaisLogin } from './credenciais-login';
+
+const PAPEIS: Record<AuthenticatedUser['role'], Papel> = {
+  CUSTOMER: 'CLIENTE',
+  BARBER: 'BARBEIRO',
+};
 
 const CABECALHOS_LOGIN = new HttpHeaders({
   'Content-Type': 'application/x-www-form-urlencoded',
@@ -12,53 +19,83 @@ const CABECALHOS_LOGIN = new HttpHeaders({
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
+  private readonly selecaoPendente = inject(SelecaoPendenteService);
   private readonly usuarioAtual = signal<Usuario | null>(null);
 
+  private readonly estadoConsulta = signal<{ carregando: boolean; erro: string | null }>({
+    carregando: false,
+    erro: null,
+  });
+
+  readonly consultaSessao = this.estadoConsulta.asReadonly();
   readonly usuario = this.usuarioAtual.asReadonly();
   readonly autenticado = computed(() => this.usuarioAtual() !== null);
   readonly papel = computed<Papel | null>(() => this.usuarioAtual()?.papel ?? null);
 
   login(credenciais: CredenciaisLogin): Observable<Usuario> {
     const corpo = new URLSearchParams({
-      username: credenciais.username,
-      password: credenciais.password,
-      'remember-me': credenciais.rememberMe ? 'true' : 'false',
+      username: credenciais.identificador,
+      password: credenciais.senha,
+      'remember-me': credenciais.manterConectado ? 'true' : 'false',
     });
 
     return this.http
-      .post<UsuarioResponse>('/api/auth/login', corpo.toString(), { headers: CABECALHOS_LOGIN })
+      .post<AuthenticatedUser>('/api/auth/login', corpo.toString(), { headers: CABECALHOS_LOGIN })
       .pipe(map((resposta) => this.definirUsuario(resposta)));
   }
 
   logout(): Observable<void> {
-    return this.http.post<void>('/api/auth/logout', null).pipe(tap(() => this.limparSessao()));
+    return this.http.post<void>('/api/auth/logout', null).pipe(
+      tap(() => {
+        this.limparSessao();
+        this.selecaoPendente.limpar();
+      }),
+    );
   }
 
   carregarSessao(): Observable<Usuario | null> {
-    return this.http.get<UsuarioResponse>('/api/auth/me').pipe(
-      map((resposta) => this.definirUsuario(resposta)),
-      catchError((erro: unknown) => {
-        this.limparSessao();
-        if (erro instanceof HttpErrorResponse && erro.status === 401) {
-          return of(null);
-        }
-        return throwError(() => erro);
-      }),
-    );
+    return defer(() => {
+      const sessaoAnterior = this.usuarioAtual();
+      this.estadoConsulta.set({ carregando: true, erro: null });
+
+      return this.http.get<AuthenticatedUser>('/api/auth/me').pipe(
+        map((resposta) =>
+          this.usuarioAtual() === sessaoAnterior
+            ? this.definirUsuario(resposta)
+            : this.usuarioAtual(),
+        ),
+        catchError((erro: unknown) => {
+          if (this.usuarioAtual() !== sessaoAnterior) {
+            return of(this.usuarioAtual());
+          }
+          this.limparSessao();
+          if (erro instanceof HttpErrorResponse && erro.status === 401) {
+            return of(null);
+          }
+          this.estadoConsulta.set({
+            carregando: false,
+            erro: mensagemApi(erro, 'Não foi possível verificar sua sessão.'),
+          });
+          return throwError(() => erro);
+        }),
+        finalize(() => this.estadoConsulta.update((estado) => ({ ...estado, carregando: false }))),
+      );
+    });
   }
 
   limparSessao(): void {
     this.usuarioAtual.set(null);
   }
 
-  private definirUsuario(resposta: UsuarioResponse): Usuario {
+  private definirUsuario(resposta: AuthenticatedUser): Usuario {
     const usuario: Usuario = {
       id: resposta.id,
-      nome: resposta.nome,
+      nome: resposta.name,
       email: resposta.email,
-      papel: resposta.papel,
+      papel: PAPEIS[resposta.role],
     };
     this.usuarioAtual.set(usuario);
+    this.estadoConsulta.set({ carregando: false, erro: null });
     return usuario;
   }
 }

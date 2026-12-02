@@ -1,82 +1,97 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
-import { Login } from './login';
+import { HttpTestingController } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { BARBEIRO_API, CLIENTE_API, EXPEDIENTE_API } from '../../../testing/api.fixtures';
+import {
+  clicar,
+  configurarComponenteHttp,
+  navegacaoConcluida,
+  preencherCampo,
+  renderizar,
+} from '../../../testing/componente-http';
 
 describe('Login', () => {
-  let fixture: ComponentFixture<Login>;
+  let http: HttpTestingController;
+  let harness: RouterTestingHarness;
   let elemento: HTMLElement;
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [Login],
-      providers: [provideRouter([])],
-    }).compileComponents();
-
-    fixture = TestBed.createComponent(Login);
-    elemento = fixture.nativeElement;
-    await fixture.whenStable();
+  beforeEach(() => {
+    http = configurarComponenteHttp();
   });
 
-  function campo(id: string): HTMLInputElement {
-    return elemento.querySelector<HTMLInputElement>(`#${id}`)!;
-  }
+  afterEach(() => http.verify());
 
-  function botao(seletor: string): HTMLButtonElement {
-    return elemento.querySelector<HTMLButtonElement>(seletor)!;
-  }
-
-  async function preencher(id: string, valor: string): Promise<void> {
-    const input = campo(id);
-    input.value = valor;
-    input.dispatchEvent(new Event('input'));
-    input.dispatchEvent(new Event('blur'));
-    await fixture.whenStable();
+  async function abrir(url = '/login'): Promise<void> {
+    harness = await RouterTestingHarness.create(url);
+    elemento = harness.routeNativeElement!;
   }
 
   async function enviar(): Promise<void> {
-    botao('button[type="submit"]').click();
-    await fixture.whenStable();
+    preencherCampo(elemento, 'login', '+55 (83) 91234-5678');
+    preencherCampo(elemento, 'senha', 'segredo123');
+    clicar(elemento, 'button[type="submit"]');
+    await renderizar(harness);
   }
 
   it('alterna a visibilidade da senha', async () => {
-    const alternar = botao('button[aria-pressed]');
-    expect(campo('senha').type).toBe('password');
-    expect(alternar.getAttribute('aria-label')).toBe('Mostrar senha');
-
-    alternar.click();
-    await fixture.whenStable();
-
-    expect(campo('senha').type).toBe('text');
-    expect(alternar.getAttribute('aria-label')).toBe('Ocultar senha');
-    expect(alternar.getAttribute('aria-pressed')).toBe('true');
+    await abrir();
+    const campo = elemento.querySelector<HTMLInputElement>('#senha')!;
+    expect(campo.type).toBe('password');
+    clicar(elemento, 'button[aria-pressed]');
+    await renderizar(harness);
+    expect(campo.type).toBe('text');
+    expect(elemento.querySelector('button[aria-pressed]')?.getAttribute('aria-label')).toBe(
+      'Ocultar senha',
+    );
   });
 
-  it('mostra os campos obrigatórios ao enviar vazio', async () => {
-    await enviar();
-
+  it('valida campos obrigatórios antes de chamar a API', async () => {
+    await abrir();
+    clicar(elemento, 'button[type="submit"]');
+    await renderizar(harness);
     expect(elemento.querySelector('#login-erro')?.textContent).toContain(
       'Informe seu e-mail ou telefone.',
     );
     expect(elemento.querySelector('#senha-erro')?.textContent).toContain('Informe sua senha.');
-    expect(campo('login').getAttribute('aria-invalid')).toBe('true');
-    expect(campo('login').getAttribute('aria-describedby')).toBe('login-erro');
+    http.expectNone('/api/auth/login');
   });
 
-  it('rejeita login que não é e-mail nem telefone', async () => {
-    await preencher('login', 'cliente');
-
-    expect(elemento.querySelector('#login-erro')?.textContent).toContain(
-      'Informe um e-mail ou telefone válido.',
-    );
-  });
-
-  it('não mostra erros quando o formulário é válido', async () => {
-    await preencher('login', '(83) 9 0000-0000');
-    await preencher('senha', 'segredo123');
+  it('normaliza o telefone e mostra o detalhe em credenciais recusadas', async () => {
+    await abrir();
     await enviar();
+    const req = http.expectOne('/api/auth/login');
+    expect(new URLSearchParams(req.request.body).get('username')).toBe('83912345678');
+    req.flush(
+      { title: 'Acesso negado', status: 401, detail: 'Credenciais inválidas.' },
+      { status: 401, statusText: 'Unauthorized' },
+    );
+    await renderizar(harness);
+    expect(elemento.querySelector('[aria-live]')?.textContent).toContain('Credenciais inválidas.');
+  });
 
-    expect(elemento.querySelector('#login-erro')).toBeNull();
-    expect(elemento.querySelector('#senha-erro')).toBeNull();
-    expect(campo('login').getAttribute('aria-invalid')).toBe('false');
+  it('envia o barbeiro ao painel quando o redirecionamento é externo', async () => {
+    await abrir('/login?redirect=%2F%2Fexample.com');
+    await enviar();
+    const navegacao = navegacaoConcluida();
+    http.expectOne('/api/auth/login').flush(BARBEIRO_API);
+    await navegacao;
+    await renderizar(harness);
+    expect(TestBed.inject(Router).url).toBe('/painel');
+    http.expectOne('/api/business-hours').flush(EXPEDIENTE_API);
+    await renderizar(harness);
+    http.expectOne((req) => req.url === '/api/appointments/barber').flush([]);
+  });
+
+  it('envia o cliente a meus agendamentos quando não há redirecionamento', async () => {
+    await abrir();
+    await enviar();
+    const navegacao = navegacaoConcluida();
+    http.expectOne('/api/auth/login').flush(CLIENTE_API);
+    await navegacao;
+    await renderizar(harness);
+    expect(TestBed.inject(Router).url).toBe('/meus-agendamentos');
+    http.expectOne('/api/business-hours').flush(EXPEDIENTE_API);
+    http.expectOne('/api/appointments/me').flush([]);
   });
 });

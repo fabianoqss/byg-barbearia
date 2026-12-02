@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { authGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
   {
@@ -16,6 +17,26 @@ export const routes: Routes = [
     path: 'login',
     title: 'Entrar | BYG Barbearia',
     loadComponent: () => import('./features/auth/login/login').then((m) => m.Login),
+  },
+  {
+    path: 'cadastro',
+    title: 'Criar conta | BYG Barbearia',
+    loadComponent: () => import('./features/auth/cadastro/cadastro').then((m) => m.Cadastro),
+  },
+  {
+    path: 'meus-agendamentos',
+    title: 'Meus agendamentos | BYG Barbearia',
+    canActivate: [authGuard],
+    data: { papel: 'CLIENTE' },
+    loadComponent: () =>
+      import('./features/meus-agendamentos/meus-agendamentos').then((m) => m.MeusAgendamentos),
+  },
+  {
+    path: 'painel',
+    title: 'Painel do barbeiro | BYG Barbearia',
+    canActivate: [authGuard],
+    data: { papel: 'BARBEIRO' },
+    loadComponent: () => import('./features/painel/painel').then((m) => m.Painel),
   },
   { path: '**', redirectTo: '' },
 ];

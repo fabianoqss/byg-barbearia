@@ -1,0 +1,91 @@
+<header class="border-b border-divider bg-bg">
+  <div
+    class="mx-auto flex max-w-280 flex-wrap items-center justify-between gap-x-2 gap-y-1 px-4 py-4 sm:gap-x-4 sm:px-6"
+  >
+    <a
+      routerLink="/"
+      [fragment]="inicio() ? 'topo' : undefined"
+      (click)="rolarPara('topo')"
+      class="flex min-h-11 items-center gap-2 font-display text-lg font-semibold tracking-[0.08em] text-neutral-100 uppercase no-underline focus-visible:outline-2 focus-visible:outline-offset-2 sm:gap-3 sm:text-xl"
+    >
+      <img
+        src="images/logo-byg.webp"
+        alt=""
+        width="44"
+        height="44"
+        class="size-11 rounded-full object-contain"
+      />
+      {{ barbearia.nome }}
+    </a>
+    <div class="flex text-sm sm:hidden">
+      <ng-container *ngTemplateOutlet="linkAgendar" />
+    </div>
+    <nav
+      aria-label="Navegação principal"
+      class="flex w-full items-center justify-evenly gap-x-1 text-sm sm:w-auto sm:flex-wrap sm:justify-start sm:gap-6 sm:text-[15px]"
+    >
+      @if (inicio()) {
+        <a
+          routerLink="/"
+          fragment="servicos"
+          (click)="rolarPara('servicos')"
+          class="inline-flex min-h-11 min-w-11 items-center justify-center text-neutral-300 no-underline hover:text-white"
+          >Serviços</a
+        >
+        <a
+          routerLink="/"
+          fragment="equipe"
+          (click)="rolarPara('equipe')"
+          class="inline-flex min-h-11 min-w-11 items-center justify-center text-neutral-300 no-underline hover:text-white"
+          >Equipe</a
+        >
+        <a
+          routerLink="/"
+          fragment="contato"
+          (click)="rolarPara('contato')"
+          class="inline-flex min-h-11 min-w-11 items-center justify-center text-neutral-300 no-underline hover:text-white"
+          >Contato</a
+        >
+      }
+      @if (usuario(); as pessoa) {
+        <span class="hidden font-medium sm:inline">{{ pessoa.nome }}</span>
+        <a
+          [routerLink]="inicioDoPapel(pessoa.papel)"
+          class="inline-flex min-h-11 min-w-11 items-center justify-center px-1 text-center no-underline"
+        >
+          {{ pessoa.papel === 'CLIENTE' ? 'Meus agendamentos' : 'Painel' }}
+        </a>
+        <button
+          type="button"
+          [disabled]="saindo()"
+          (click)="sair()"
+          class="min-h-12 min-w-11 cursor-pointer px-1 text-neutral-300 hover:text-white disabled:opacity-55"
+        >
+          {{ saindo() ? 'Saindo…' : 'Sair' }}
+        </button>
+      } @else {
+        <a
+          routerLink="/login"
+          class="inline-flex min-h-11 min-w-11 items-center justify-center text-neutral-300 no-underline hover:text-white"
+          >Entrar</a
+        >
+      }
+      <div class="hidden sm:flex">
+        <ng-container *ngTemplateOutlet="linkAgendar" />
+      </div>
+    </nav>
+    <div role="status" aria-live="polite" class="w-full empty:sr-only">
+      @if (erro(); as detalhe) {
+        <p class="text-sm text-danger">{{ detalhe }}</p>
+      }
+    </div>
+  </div>
+</header>
+
+<ng-template #linkAgendar>
+  <a
+    routerLink="/agendar"
+    class="inline-flex h-12 items-center rounded-field bg-primary px-3 font-display font-semibold tracking-[0.1em] text-primary-foreground uppercase no-underline hover:bg-white hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-300 sm:px-5"
+    >Agendar</a
+  >
+</ng-template>

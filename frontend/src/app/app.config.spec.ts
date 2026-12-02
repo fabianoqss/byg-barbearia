@@ -6,9 +6,9 @@ import { AuthService } from './core/auth/auth.service';
 
 const USUARIO_RESPONSE = {
   id: 17,
-  nome: 'Fabiano',
+  name: 'Fabiano',
   email: 'fabiano@example.com',
-  papel: 'CLIENTE' as const,
+  role: 'CUSTOMER' as const,
 };
 
 describe('appConfig', () => {
@@ -21,7 +21,12 @@ describe('appConfig', () => {
     http.expectOne('/api/auth/me').flush(USUARIO_RESPONSE);
     await Promise.resolve();
 
-    expect(auth.usuario()).toEqual(USUARIO_RESPONSE);
+    expect(auth.usuario()).toEqual({
+      id: 17,
+      nome: 'Fabiano',
+      email: 'fabiano@example.com',
+      papel: 'CLIENTE',
+    });
   });
 
   it('conclui a inicialização como visitante quando /me retorna 401', async () => {
@@ -50,8 +55,9 @@ describe('appConfig', () => {
     const cliente = TestBed.inject(HttpClient);
 
     try {
+      http.expectOne('/api/auth/me').flush(USUARIO_RESPONSE);
       auth
-        .login({ username: 'fabiano@example.com', password: 'senha', rememberMe: false })
+        .login({ identificador: 'fabiano@example.com', senha: 'senha', manterConectado: false })
         .subscribe();
       const requisicao = http.expectOne('/api/auth/login');
 

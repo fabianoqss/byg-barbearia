@@ -1,130 +1,255 @@
-import { CurrencyPipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   computed,
   inject,
   linkedSignal,
   signal,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
-import { distinctUntilChanged, map, startWith, timer } from 'rxjs';
-import { BARBEIROS } from '../../../shared/constants/barbeiros';
-import { SERVICOS } from '../../../shared/constants/servicos';
-import { Barbeiro } from '../../../shared/models/barbeiro';
-import { Servico } from '../../../shared/models/servico';
+import { rxResource, takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { distinctUntilChanged, finalize, map, tap } from 'rxjs';
+import {
+  SelecaoPendente,
+  SelecaoPendenteService,
+} from '../../../core/agendamento/selecao-pendente.service';
+import { AgendamentosApi } from '../../../core/api/agendamentos-api.service';
+import { BarbeariaApi } from '../../../core/api/barbearia-api.service';
+import { erroConsulta, mensagemApi } from '../../../core/api/problema-api';
+import { AuthService } from '../../../core/auth/auth.service';
+import { Navegacao } from '../../../core/layout/navegacao/navegacao';
+import { AgendamentoCliente } from '../../../shared/models/agendamento';
+import { DataNoFuso } from '../../../shared/pipes/data-no-fuso';
 import { Duracao } from '../../../shared/pipes/duracao';
-import { dataLocal } from '../utils/data-local';
-import { criarDiaAgendamento, DiaAgendamento, gerarDias } from '../utils/gerar-dias';
-import { gerarHorarios } from '../utils/gerar-horarios';
-
-const QUALQUER_BARBEIRO: Barbeiro = { id: 'qualquer', nome: 'Qualquer', iniciais: '★' };
-const MINUTO_EM_MS = 60_000;
+import { Moeda } from '../../../shared/pipes/moeda';
+import { EstadoConsulta } from '../../../shared/ui/estado-consulta/estado-consulta';
+import { dataNoFuso } from '../../../shared/utils/datas';
+import { listasIguais } from '../../../shared/utils/listas-iguais';
+import { relogio } from '../../../shared/utils/relogio';
+import { gerarDias } from '../utils/gerar-dias';
 
 @Component({
   selector: 'byg-agendar',
-  imports: [CurrencyPipe, Duracao, RouterLink],
+  imports: [DataNoFuso, Duracao, EstadoConsulta, Moeda, Navegacao, RouterLink],
   templateUrl: './agendar.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Agendar {
+  private readonly auth = inject(AuthService);
+  private readonly rota = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly barbearia = inject(BarbeariaApi);
+  private readonly agenda = inject(AgendamentosApi);
+  private readonly selecaoPendente = inject(SelecaoPendenteService);
+  private readonly agora = relogio();
   private readonly servicoNaUrl = toSignal(
-    inject(ActivatedRoute).queryParamMap.pipe(
-      map((parametros) => parametros.get('servico')),
+    this.rota.queryParamMap.pipe(
+      map((p) => p.get('servico')),
       distinctUntilChanged(),
+      tap((id) => {
+        if (id !== null) {
+          this.selecaoPendente.limpar();
+        }
+      }),
     ),
     { requireSync: true },
   );
+  private readonly pendente = this.restaurarPendente();
 
-  private readonly agora = toSignal(
-    timer(MINUTO_EM_MS - (Date.now() % MINUTO_EM_MS) + 1, MINUTO_EM_MS).pipe(
-      map(() => new Date()),
-      startWith(new Date()),
-    ),
-    { requireSync: true },
+  protected readonly servicos = rxResource({ stream: () => this.barbearia.listarServicos() });
+  protected readonly barbeiros = rxResource({ stream: () => this.barbearia.listarBarbeiros() });
+  protected readonly expediente = rxResource({ stream: () => this.barbearia.obterExpediente() });
+  protected readonly erroConsulta = erroConsulta;
+  protected readonly autenticado = this.auth.autenticado;
+  protected readonly barbeiroLogado = computed(() => this.auth.papel() === 'BARBEIRO');
+  protected readonly fusoHorario = computed(() =>
+    this.expediente.hasValue() ? this.expediente.value().fusoHorario : null,
   );
+  private readonly hoje = computed(() => {
+    const fuso = this.fusoHorario();
+    return fuso ? dataNoFuso(new Date(this.agora()), fuso) : null;
+  });
+  protected readonly dias = computed(() => {
+    const hoje = this.hoje();
+    return hoje && this.expediente.hasValue() ? gerarDias(hoje, this.expediente.value()) : [];
+  });
 
-  protected readonly servicos = SERVICOS;
-  protected readonly barbeiros = [QUALQUER_BARBEIRO, ...BARBEIROS];
-  protected readonly dias = computed(() => gerarDias(this.agora()));
-  protected readonly dataMinima = computed(() => dataLocal(this.agora()).data);
-
-  protected readonly servicoSelecionado = linkedSignal<Servico>(() => {
+  private readonly servicoId = linkedSignal(() => {
     const id = this.servicoNaUrl();
-    return this.servicos.find((servico) => servico.id === id) ?? this.servicos[0];
+    return id === null ? (this.pendente?.servicoId ?? null) : Number(id);
+  });
+  private readonly barbeiroId = signal(this.pendente?.barbeiroId ?? null);
+  private readonly data = signal(this.pendente?.data ?? null);
+
+  protected readonly servicoSelecionado = computed(() =>
+    this.servicos.hasValue()
+      ? this.servicos.value().find(({ id }) => id === this.servicoId())
+      : undefined,
+  );
+  protected readonly barbeiroSelecionado = computed(() =>
+    this.barbeiros.hasValue()
+      ? this.barbeiros.value().find(({ id }) => id === this.barbeiroId())
+      : undefined,
+  );
+  protected readonly diaSelecionado = computed(() =>
+    this.dias().find(({ data }) => data === this.data()),
+  );
+
+  protected readonly consulta = computed(
+    () => {
+      const servicoId = this.servicoSelecionado()?.id;
+      const barbeiroId = this.barbeiroSelecionado()?.id;
+      const data = this.diaSelecionado()?.data;
+      return servicoId && barbeiroId && data ? { servicoId, barbeiroId, data } : undefined;
+    },
+    {
+      equal: (anterior, atual) =>
+        anterior?.servicoId === atual?.servicoId &&
+        anterior?.barbeiroId === atual?.barbeiroId &&
+        anterior?.data === atual?.data,
+    },
+  );
+
+  protected readonly horarios = rxResource({
+    params: this.consulta,
+    stream: ({ params }) => this.agenda.listarHorarios(params),
   });
 
-  protected readonly barbeiroSelecionado = signal(QUALQUER_BARBEIRO);
+  protected readonly horariosFuturos = computed(
+    () => {
+      if (!this.horarios.hasValue() || this.horarios.isLoading()) {
+        return null;
+      }
 
-  protected readonly diaSelecionado = linkedSignal<string, DiaAgendamento | null>({
-    source: this.dataMinima,
-    computation: (hoje, anterior) =>
-      (anterior?.value?.data && anterior.value.data >= hoje
-        ? criarDiaAgendamento(anterior.value.data, this.agora())
-        : null) ??
-      this.dias().find((dia) => this.horariosDoDia(dia).some((horario) => !horario.ocupado)) ??
-      this.dias()[0] ??
-      null,
+      const agora = this.agora();
+      return this.horarios.value().filter(({ inicio }) => Date.parse(inicio) > agora);
+    },
+    {
+      equal: (anterior, atual) =>
+        anterior === atual ||
+        (anterior !== null &&
+          atual !== null &&
+          listasIguais(anterior, atual, (a, b) => a.inicio === b.inicio && a.hora === b.hora)),
+    },
+  );
+
+  private readonly inicio = linkedSignal({
+    source: () => ({ servicoNaUrl: this.servicoNaUrl(), horarios: this.horariosFuturos() }),
+    computation: ({ servicoNaUrl, horarios }, anterior): string | null => {
+      const selecao = anterior
+        ? anterior.source.servicoNaUrl === servicoNaUrl
+          ? anterior.value
+          : null
+        : servicoNaUrl === null
+          ? (this.pendente?.inicio ?? null)
+          : null;
+      return !horarios || horarios.some(({ inicio }) => inicio === selecao) ? selecao : null;
+    },
+  });
+  protected readonly horarioSelecionado = computed(() => {
+    const selecao = this.inicio();
+    return this.horariosFuturos()?.find(({ inicio }) => inicio === selecao);
   });
 
-  protected selecionarData(data: string, campo: HTMLInputElement): void {
-    const dia = criarDiaAgendamento(data, this.agora());
-    if (dia) {
-      this.diaSelecionado.set(dia);
+  protected readonly agendamento = signal<AgendamentoCliente | null>(null);
+  protected readonly enviando = signal(false);
+  protected readonly erroEnvio = signal<string | null>(null);
+
+  protected selecionarServico(id: number): void {
+    if (id !== this.servicoId()) {
+      this.servicoId.set(id);
+      this.erroEnvio.set(null);
+    }
+  }
+
+  protected selecionarBarbeiro(id: number): void {
+    if (id !== this.barbeiroId()) {
+      this.barbeiroId.set(id);
+      this.limparHorario();
+    }
+  }
+
+  protected selecionarDia(data: string): void {
+    if (data !== this.data()) {
+      this.data.set(data);
+      this.limparHorario();
+    }
+  }
+
+  protected selecionarHorario(inicio: string): void {
+    this.inicio.set(inicio);
+    this.erroEnvio.set(null);
+  }
+
+  protected salvarPendente(): void {
+    const consulta = this.consulta();
+    const horario = this.horarioSelecionado();
+    if (consulta && horario) {
+      this.selecaoPendente.salvar({ ...consulta, inicio: horario.inicio });
+    }
+  }
+
+  protected confirmar(): void {
+    const consulta = this.consulta();
+    const horario = this.horarioSelecionado();
+    if (!consulta || !horario || this.enviando() || this.barbeiroLogado() || this.agendamento()) {
+      return;
+    }
+    const selecao = { ...consulta, inicio: horario.inicio };
+    if (!this.auth.autenticado()) {
+      this.irParaLogin(selecao);
       return;
     }
 
-    campo.value = this.diaSelecionado()?.data ?? '';
+    this.erroEnvio.set(null);
+    this.enviando.set(true);
+    this.agenda
+      .criar(consulta.barbeiroId, consulta.servicoId, horario.inicio)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.enviando.set(false)),
+      )
+      .subscribe({
+        next: (agendamento) => this.agendamento.set(agendamento),
+        error: (erro: unknown) => {
+          if (erro instanceof HttpErrorResponse) {
+            if (erro.status === 401) {
+              this.irParaLogin(selecao);
+              return;
+            }
+            if (erro.status === 409 || erro.status === 422) {
+              this.inicio.set(null);
+              this.horarios.reload();
+            }
+          }
+          this.erroEnvio.set(
+            mensagemApi(erro, 'Não foi possível confirmar o agendamento. Tente novamente.'),
+          );
+        },
+      });
   }
 
-  protected readonly horarios = computed(() => {
-    const dia = this.diaSelecionado();
-    return dia ? this.horariosDoDia(dia) : [];
-  });
+  private irParaLogin(selecao: SelecaoPendente): void {
+    this.selecaoPendente.salvar(selecao);
+    void this.router.navigate(['/login'], { queryParams: { redirect: '/agendar' } });
+  }
 
-  protected readonly horarioSelecionado = linkedSignal({
-    source: () => ({ data: this.diaSelecionado()?.data, horarios: this.horarios() }),
-    computation: ({ data, horarios }, anterior): string | null => {
-      if (
-        anterior &&
-        anterior.source.data === data &&
-        horarios.some(({ hora, ocupado }) => !ocupado && hora === anterior.value)
-      ) {
-        return anterior.value;
-      }
+  private restaurarPendente(): SelecaoPendente | null {
+    if (this.servicoNaUrl() !== null) {
       return null;
-    },
-  });
+    }
+    if (this.auth.papel() === 'BARBEIRO') {
+      this.selecaoPendente.limpar();
+      return null;
+    }
+    return this.auth.papel() === 'CLIENTE' ? this.selecaoPendente.consumir() : null;
+  }
 
-  protected readonly resumo = computed(() => {
-    const servico = this.servicoSelecionado();
-    const dia = this.diaSelecionado();
-    const horario = this.horarioSelecionado();
-    const dataCompacta = dia
-      ? ` · ${dia.semana} ${dia.numero}/${dia.data.slice(5, 7)}/${dia.data.slice(0, 4)}`
-      : '';
-    const horaCompacta = horario ? ` às ${horario}` : '';
-
-    return {
-      servico: servico.nome,
-      barbeiro: this.barbeiroSelecionado().nome,
-      dia: dia?.rotuloCompleto ?? '—',
-      horario: horario ?? '—',
-      preco: servico.preco,
-      textoCompacto: `${servico.nome}${dataCompacta}${horaCompacta}`,
-    };
-  });
-
-  protected readonly cta = computed(() =>
-    this.horarioSelecionado()
-      ? { habilitado: true, texto: 'Confirmar agendamento' }
-      : { habilitado: false, texto: 'Escolha um horário' },
-  );
-
-  protected confirmar(): void {}
-
-  private horariosDoDia(dia: DiaAgendamento) {
-    return gerarHorarios(dia, this.servicoSelecionado().duracaoMinutos, this.agora());
+  private limparHorario(): void {
+    this.inicio.set(null);
+    this.erroEnvio.set(null);
   }
 }

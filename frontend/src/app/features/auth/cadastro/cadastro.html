@@ -1,0 +1,63 @@
+<main class="mx-auto flex min-h-dvh w-full max-w-120 flex-col gap-6 px-6 py-8 sm:py-14">
+  <a
+    routerLink="/"
+    class="flex size-20 self-center rounded-full focus-visible:outline-2"
+    aria-label="BYG Barbearia, início"
+  >
+    <img src="images/logo-byg.webp" alt="" width="80" height="80" class="rounded-full" />
+  </a>
+  <header>
+    <h1 class="titulo-pagina">Criar conta</h1>
+    <p class="mt-2 text-sm text-muted">Cadastre-se para agendar e acompanhar seus horários.</p>
+  </header>
+  <form [formGroup]="form" (ngSubmit)="cadastrar()" novalidate class="flex flex-col gap-4">
+    <fieldset [disabled]="enviando() || cadastroConcluido()" class="flex min-w-0 flex-col gap-4">
+      @for (campo of campos; track campo.id) {
+        <div class="flex flex-col gap-1.5">
+          <label [for]="campo.id" class="text-sm font-medium">{{ campo.rotulo }}</label>
+          <input
+            [id]="campo.id"
+            [type]="campo.tipo"
+            [formControlName]="campo.id"
+            [attr.autocomplete]="campo.autocomplete"
+            [attr.inputmode]="campo.id === 'telefone' ? 'tel' : null"
+            [attr.aria-invalid]="campoInvalido(campo.id)"
+            [attr.aria-describedby]="idsDescricao(campo.id)"
+            class="campo"
+          />
+          @if (campo.id === 'telefone') {
+            <p id="telefone-dica" class="text-sm text-muted">Com DDD, como (83) 99999-9999.</p>
+          }
+          @if (campoInvalido(campo.id)) {
+            <ul [id]="campo.id + '-erro'" class="text-sm text-danger">
+              @for (erro of errosDoCampo(campo.id, campo.mensagem); track $index) {
+                <li>{{ erro }}</li>
+              }
+            </ul>
+          }
+        </div>
+      }
+    </fieldset>
+    <div role="status" aria-live="polite" class="empty:sr-only">
+      @if (erro(); as detalhe) {
+        <p class="text-sm text-danger">{{ detalhe }}</p>
+      }
+    </div>
+    <button type="submit" class="botao-primario" [disabled]="enviando()">
+      @if (enviando()) {
+        {{ cadastroConcluido() ? 'Entrando…' : 'Criando conta…' }}
+      } @else {
+        {{ cadastroConcluido() ? 'Tentar entrar novamente' : 'Criar conta' }}
+      }
+    </button>
+  </form>
+  <p class="border-t border-divider pt-3 text-sm text-muted">
+    Já tem conta?
+    <a
+      routerLink="/login"
+      [queryParams]="{ redirect: destino() }"
+      class="inline-flex min-h-11 items-center px-1 font-semibold"
+      >Entrar</a
+    >
+  </p>
+</main>

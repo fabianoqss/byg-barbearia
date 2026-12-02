@@ -1,30 +1,31 @@
-import { CurrencyPipe, DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
+import { BarbeariaApi } from '../../core/api/barbearia-api.service';
+import { erroConsulta } from '../../core/api/problema-api';
+import { Navegacao } from '../../core/layout/navegacao/navegacao';
 import { BARBEARIA } from '../../shared/constants/barbearia';
-import { BARBEIROS } from '../../shared/constants/barbeiros';
-import { SERVICOS } from '../../shared/constants/servicos';
 import { Duracao } from '../../shared/pipes/duracao';
+import { Moeda } from '../../shared/pipes/moeda';
+import { EstadoConsulta } from '../../shared/ui/estado-consulta/estado-consulta';
+import { faixa, formatarExpediente } from './utils/formatar-expediente';
 
 @Component({
   selector: 'byg-inicio',
-  imports: [CurrencyPipe, Duracao, RouterLink],
+  imports: [Duracao, EstadoConsulta, Moeda, Navegacao, RouterLink],
   templateUrl: './inicio.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Inicio {
-  private readonly documento = inject(DOCUMENT);
-  private readonly router = inject(Router);
+  private readonly api = inject(BarbeariaApi);
 
   protected readonly barbearia = BARBEARIA;
-  protected readonly barbeiros = BARBEIROS;
-  protected readonly servicos = SERVICOS;
-
-  protected rolarPara(fragmento: string): void {
-    if (this.router.parseUrl(this.router.url).fragment !== fragmento) {
-      return;
-    }
-
-    this.documento.getElementById(fragmento)?.scrollIntoView({ behavior: 'auto', block: 'start' });
-  }
+  protected readonly servicos = rxResource({ stream: () => this.api.listarServicos() });
+  protected readonly barbeiros = rxResource({ stream: () => this.api.listarBarbeiros() });
+  protected readonly expediente = rxResource({ stream: () => this.api.obterExpediente() });
+  protected readonly horarios = computed(() =>
+    this.expediente.hasValue() ? formatarExpediente(this.expediente.value()) : [],
+  );
+  protected readonly erroConsulta = erroConsulta;
+  protected readonly faixa = faixa;
 }

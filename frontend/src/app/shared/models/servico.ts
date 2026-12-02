@@ -1,5 +1,5 @@
 export interface Servico {
-  id: string;
+  id: number;
   nome: string;
   duracaoMinutos: number;
   preco: number;

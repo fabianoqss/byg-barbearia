@@ -1,7 +1,11 @@
 import { IntervaloHorario } from './intervalo-horario';
 
 export interface HorarioFuncionamento {
-  readonly rotulo: string;
-  readonly dias: readonly number[];
-  readonly expediente: IntervaloHorario | null;
+  readonly fusoHorario: string;
+  readonly diasDaJanela: number;
+  readonly diasAbertos: readonly {
+    readonly diaDaSemana: number;
+    readonly expediente: IntervaloHorario;
+  }[];
+  readonly intervalos: readonly IntervaloHorario[];
 }

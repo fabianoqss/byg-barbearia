@@ -1,206 +1,236 @@
-<div class="flex h-dvh flex-col lg:h-auto lg:min-h-dvh">
-  <header class="sticky top-0 z-10 shrink-0 border-b border-divider bg-bg lg:static">
-    <div class="mx-auto flex max-w-280 items-center gap-2 px-3 py-2 lg:gap-4 lg:px-6 lg:py-5">
-      <a
-        routerLink="/"
-        aria-label="Voltar"
-        class="flex size-11 shrink-0 items-center justify-center rounded-field text-neutral-300 no-underline hover:bg-surface hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-300 lg:border lg:border-border"
-      >
-        <svg
-          width="22"
-          height="22"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.8"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="m15 18-6-6 6-6" />
-        </svg>
-      </a>
-      <h1 class="font-display text-xl font-semibold tracking-[0.08em] uppercase lg:text-[32px]">
-        Agendar horário
-      </h1>
-    </div>
-  </header>
+<byg-navegacao />
+<p role="status" aria-live="polite" class="sr-only">
+  {{ agendamento() ? 'Agendamento confirmado.' : '' }}
+</p>
 
+@if (agendamento(); as confirmado) {
   <main
-    class="mx-auto grid min-h-0 w-full max-w-280 flex-1 grid-rows-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-none lg:gap-8 lg:px-6 lg:py-10"
+    class="mx-auto flex max-w-160 flex-col gap-5 px-5 py-8 sm:py-14"
+    aria-labelledby="titulo-confirmado"
   >
-    <div
-      class="flex min-h-0 flex-col gap-6 overflow-y-auto px-5 pt-5 pb-6 max-[359px]:px-3 lg:gap-8 lg:overflow-visible lg:p-0"
-    >
-      <section id="servico" aria-labelledby="titulo-servico" class="flex flex-col gap-2.5">
-        <h2
-          id="titulo-servico"
-          class="text-[13px] font-semibold tracking-[0.16em] text-muted uppercase"
-        >
-          1 · Serviço
-        </h2>
-        <div class="grid gap-2.5 lg:grid-cols-3">
-          @for (servico of servicos; track servico.id) {
-            <button
-              type="button"
-              [attr.aria-pressed]="servicoSelecionado().id === servico.id"
-              (click)="servicoSelecionado.set(servico)"
-              class="flex min-h-15 w-full cursor-pointer items-center justify-between gap-3 rounded-field border border-[#2A2A2A] bg-[#141414] px-4 py-2.5 text-left text-text hover:border-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-300 aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground lg:min-h-26 lg:flex-col lg:items-start lg:py-3.5"
-            >
-              <span class="flex min-w-0 flex-col gap-0.5">
-                <span class="text-[15px] font-semibold">{{ servico.nome }}</span>
-                <span class="text-[13px] opacity-75">{{ servico.duracaoMinutos | duracao }}</span>
-              </span>
-              <span class="shrink-0 text-sm font-semibold">{{
-                servico.preco | currency: undefined : 'symbol' : '1.0-2'
-              }}</span>
-            </button>
-          }
-        </div>
-      </section>
-
-      <section id="barbeiro" aria-labelledby="titulo-barbeiro" class="flex flex-col gap-2.5">
-        <h2
-          id="titulo-barbeiro"
-          class="text-[13px] font-semibold tracking-[0.16em] text-muted uppercase"
-        >
-          2 · Barbeiro
-        </h2>
-        <div class="grid grid-cols-4 gap-2.5">
-          @for (barbeiro of barbeiros; track barbeiro.id) {
-            <button
-              type="button"
-              [attr.aria-pressed]="barbeiroSelecionado().id === barbeiro.id"
-              (click)="barbeiroSelecionado.set(barbeiro)"
-              class="flex min-h-11 min-w-0 cursor-pointer flex-col items-center gap-1.5 rounded-field border border-[#2A2A2A] bg-[#141414] px-1 py-2.5 text-xs text-text hover:border-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-300 aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground lg:px-2 lg:py-3"
-            >
-              <span
-                aria-hidden="true"
-                class="flex size-10 shrink-0 items-center justify-center rounded-full border border-[#3F3F3F] bg-neutral-800 font-display text-sm text-neutral-300"
-                >{{ barbeiro.iniciais }}</span
-              >
-              <span>{{ barbeiro.nome }}</span>
-            </button>
-          }
-        </div>
-      </section>
-
-      <section id="dia" aria-labelledby="titulo-dia" class="flex flex-col gap-2.5">
-        <h2
-          id="titulo-dia"
-          class="text-[13px] font-semibold tracking-[0.16em] text-muted uppercase"
-        >
-          3 · Dia
-        </h2>
-        <div class="grid grid-cols-6 gap-2 max-[359px]:gap-1">
-          @for (dia of dias(); track dia.data) {
-            <button
-              type="button"
-              [attr.aria-label]="dia.rotuloCompleto"
-              [attr.aria-pressed]="diaSelecionado()?.data === dia.data"
-              (click)="diaSelecionado.set(dia)"
-              class="flex h-16 min-w-11 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-field border border-[#2A2A2A] bg-[#141414] text-text hover:border-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-300 aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-            >
-              <span class="text-[11px] tracking-[0.1em] uppercase opacity-75">{{
-                dia.semana
-              }}</span>
-              <span class="font-display text-xl font-semibold">{{ dia.numero }}</span>
-            </button>
-          }
-        </div>
-        <label for="data-personalizada" class="flex flex-col gap-2 text-sm text-muted">
-          <span>Escolha outra data</span>
-          <input
-            #dataInput
-            id="data-personalizada"
-            type="date"
-            [min]="dataMinima()"
-            [value]="diaSelecionado()?.data ?? ''"
-            (change)="selecionarData(dataInput.value, dataInput)"
-            class="h-12 w-full max-w-72 rounded-field border border-border bg-surface px-3 text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-300"
-          />
-        </label>
-      </section>
-
-      <section id="horario" aria-labelledby="titulo-horario" class="flex flex-col gap-2.5">
-        <h2
-          id="titulo-horario"
-          class="text-[13px] font-semibold tracking-[0.16em] text-muted uppercase"
-        >
-          4 · Horário
-        </h2>
-        <div class="grid grid-cols-4 gap-2 lg:grid-cols-6">
-          @if (diaSelecionado()?.expediente === null) {
-            <p role="status" class="col-span-full text-sm text-muted">
-              A barbearia não abre aos domingos. Escolha outra data.
-            </p>
-          } @else {
-            @for (horario of horarios(); track horario.hora) {
-              <button
-                type="button"
-                [disabled]="horario.ocupado"
-                [attr.aria-label]="horario.ocupado ? horario.hora + ' ocupado' : null"
-                [attr.aria-pressed]="horarioSelecionado() === horario.hora"
-                (click)="horarioSelecionado.set(horario.hora)"
-                class="h-11 cursor-pointer rounded-field border border-[#2A2A2A] bg-[#141414] text-sm font-medium text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-300 disabled:cursor-default disabled:border-dashed disabled:bg-transparent disabled:text-neutral-600 disabled:line-through enabled:hover:border-muted aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-              >
-                {{ horario.hora }}
-              </button>
-            } @empty {
-              <p class="col-span-full text-sm text-muted">Nenhum horário disponível neste dia.</p>
-            }
-          }
-        </div>
-      </section>
-    </div>
-
-    <aside
-      class="sticky bottom-0 flex flex-col gap-3 border-t border-divider bg-panel px-5 pt-3.5 pb-5 lg:top-6 lg:bottom-auto lg:gap-5 lg:self-start lg:rounded-xl lg:border lg:p-6"
-    >
-      <h2
-        class="sr-only lg:not-sr-only lg:font-display lg:text-[22px] lg:font-semibold lg:tracking-[0.06em] lg:uppercase"
-      >
-        Resumo do agendamento
-      </h2>
-      @let detalhes = resumo();
-      @let preco = detalhes.preco | currency: undefined : 'symbol' : '1.0-2';
-      <div aria-live="polite" aria-atomic="true" class="lg:flex lg:flex-col lg:gap-5">
-        <p class="flex items-baseline justify-between gap-3 text-sm lg:hidden">
-          <span class="text-muted">{{ detalhes.textoCompacto }}</span>
-          <strong class="shrink-0 font-semibold">{{ preco }}</strong>
-        </p>
-        <dl class="hidden flex-col gap-3 text-sm lg:flex">
-          <div class="flex justify-between gap-4">
-            <dt class="text-muted">Serviço</dt>
-            <dd class="text-right font-medium">{{ detalhes.servico }}</dd>
-          </div>
-          <div class="flex justify-between gap-4">
-            <dt class="text-muted">Barbeiro</dt>
-            <dd class="text-right font-medium">{{ detalhes.barbeiro }}</dd>
-          </div>
-          <div class="flex justify-between gap-4">
-            <dt class="text-muted">Dia</dt>
-            <dd class="text-right font-medium">{{ detalhes.dia }}</dd>
-          </div>
-          <div class="flex justify-between gap-4">
-            <dt class="text-muted">Horário</dt>
-            <dd class="text-right font-medium">{{ detalhes.horario }}</dd>
-          </div>
-          <div class="mt-1 flex items-baseline justify-between gap-4 border-t border-divider pt-4">
-            <dt class="text-muted">Preço</dt>
-            <dd class="font-display text-2xl font-semibold">{{ preco }}</dd>
-          </div>
-        </dl>
+    <h1 id="titulo-confirmado" class="titulo-pagina">Agendamento confirmado</h1>
+    <dl class="grid gap-3 rounded-xl border border-border bg-panel p-5">
+      <div class="flex justify-between gap-3">
+        <dt class="text-muted">Serviço</dt>
+        <dd>{{ confirmado.servico }}</dd>
       </div>
-      <button
-        id="confirmar-agendamento"
-        type="button"
-        [disabled]="!cta().habilitado"
-        (click)="confirmar()"
-        class="h-12.5 w-full cursor-pointer rounded-field bg-primary px-2 font-display text-[17px] font-semibold tracking-[0.12em] text-primary-foreground uppercase focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-300 disabled:cursor-default disabled:bg-neutral-800 disabled:text-muted enabled:hover:bg-white"
-      >
-        {{ cta().texto }}
-      </button>
-    </aside>
+      <div class="flex justify-between gap-3">
+        <dt class="text-muted">Barbeiro</dt>
+        <dd>{{ confirmado.barbeiro }}</dd>
+      </div>
+      @if (fusoHorario(); as fuso) {
+        <div class="flex justify-between gap-3">
+          <dt class="text-muted">Data e horário</dt>
+          <dd class="text-right">
+            <time [attr.datetime]="confirmado.inicio">{{
+              confirmado.inicio | dataNoFuso: fuso
+            }}</time>
+          </dd>
+        </div>
+      }
+      <div class="flex justify-between gap-3 border-t border-divider pt-3">
+        <dt class="text-muted">Preço</dt>
+        <dd>{{ confirmado.preco | moeda }}</dd>
+      </div>
+    </dl>
+    <a routerLink="/meus-agendamentos" class="botao-primario self-start">Meus agendamentos</a>
   </main>
-</div>
+} @else {
+  <main class="mx-auto w-full max-w-280 px-5 py-6 sm:px-6 lg:py-10">
+    <h1 class="titulo-pagina mb-6">Agendar horário</h1>
+    <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
+      <div class="flex min-w-0 flex-col gap-6">
+        <section id="servico" aria-labelledby="titulo-servico" class="flex flex-col gap-2.5">
+          <h2 id="titulo-servico" class="titulo-secao">1 · Serviço</h2>
+          <byg-estado-consulta
+            [carregando]="servicos.isLoading()"
+            [erro]="erroConsulta(servicos, 'Não foi possível carregar os serviços.')"
+            mensagem="Carregando serviços…"
+            (tentarNovamente)="servicos.reload()"
+          />
+          @if (servicos.hasValue()) {
+            <div class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+              @for (servico of servicos.value(); track servico.id) {
+                <button
+                  type="button"
+                  [disabled]="enviando()"
+                  [attr.aria-pressed]="servicoSelecionado()?.id === servico.id"
+                  (click)="selecionarServico(servico.id)"
+                  class="flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-field border border-border bg-surface px-4 py-1 text-left text-text hover:border-muted aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+                >
+                  <span class="flex min-w-0 flex-col gap-0.5">
+                    <span class="font-semibold">{{ servico.nome }}</span>
+                    <span class="text-sm opacity-75">{{ servico.duracaoMinutos | duracao }}</span>
+                  </span>
+                  <span class="shrink-0 text-sm font-semibold">{{ servico.preco | moeda }}</span>
+                </button>
+              } @empty {
+                <p class="col-span-full text-sm text-muted" role="status">
+                  Nenhum serviço disponível no momento.
+                </p>
+              }
+            </div>
+          }
+        </section>
+
+        @if (servicoSelecionado()) {
+          <section id="barbeiro" aria-labelledby="titulo-barbeiro" class="flex flex-col gap-2.5">
+            <h2 id="titulo-barbeiro" class="titulo-secao">2 · Barbeiro</h2>
+            <byg-estado-consulta
+              [carregando]="barbeiros.isLoading()"
+              [erro]="erroConsulta(barbeiros, 'Não foi possível carregar os barbeiros.')"
+              mensagem="Carregando barbeiros…"
+              (tentarNovamente)="barbeiros.reload()"
+            />
+            @if (barbeiros.hasValue()) {
+              <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                @for (barbeiro of barbeiros.value(); track barbeiro.id) {
+                  <button
+                    type="button"
+                    [disabled]="enviando()"
+                    [attr.aria-pressed]="barbeiroSelecionado()?.id === barbeiro.id"
+                    (click)="selecionarBarbeiro(barbeiro.id)"
+                    class="flex min-h-12 min-w-0 cursor-pointer items-center gap-2 rounded-field border border-border bg-surface px-2 py-1 text-left text-sm hover:border-muted aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+                  >
+                    <span
+                      aria-hidden="true"
+                      class="flex size-8 shrink-0 items-center justify-center rounded-full bg-neutral-800 font-display text-neutral-300"
+                      >{{ barbeiro.iniciais }}</span
+                    >
+                    <span>{{ barbeiro.nome }}</span>
+                  </button>
+                } @empty {
+                  <p class="col-span-full text-sm text-muted" role="status">
+                    Nenhum barbeiro disponível no momento.
+                  </p>
+                }
+              </div>
+            }
+          </section>
+        }
+
+        @if (servicoSelecionado() && barbeiroSelecionado()) {
+          <section id="dia" aria-labelledby="titulo-dia" class="flex flex-col gap-2.5">
+            <h2 id="titulo-dia" class="titulo-secao">3 · Dia</h2>
+            <byg-estado-consulta
+              [carregando]="expediente.isLoading()"
+              [erro]="erroConsulta(expediente, 'Não foi possível carregar o expediente.')"
+              mensagem="Carregando dias de atendimento…"
+              (tentarNovamente)="expediente.reload()"
+            />
+            @if (expediente.hasValue()) {
+              <div class="grid grid-cols-4 gap-2 sm:grid-cols-7">
+                @for (dia of dias(); track dia.data) {
+                  <button
+                    type="button"
+                    [disabled]="enviando()"
+                    [attr.aria-label]="dia.rotuloCompleto"
+                    [attr.aria-pressed]="diaSelecionado()?.data === dia.data"
+                    (click)="selecionarDia(dia.data)"
+                    class="flex h-12.5 min-w-11 cursor-pointer flex-col items-center justify-center rounded-field border border-border bg-surface hover:border-muted aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+                  >
+                    <span class="text-xs uppercase opacity-75">{{ dia.semana }}</span>
+                    <span class="font-display text-lg font-semibold">{{ dia.numero }}</span>
+                  </button>
+                } @empty {
+                  <p class="col-span-full text-sm text-muted" role="status">
+                    Nenhum dia aberto na janela de agendamento.
+                  </p>
+                }
+              </div>
+            }
+          </section>
+        }
+
+        @if (consulta()) {
+          <section id="horario" aria-labelledby="titulo-horario" class="flex flex-col gap-2.5">
+            <h2 id="titulo-horario" class="titulo-secao">4 · Horário</h2>
+            <byg-estado-consulta
+              [carregando]="horarios.isLoading()"
+              [erro]="erroConsulta(horarios, 'Não foi possível carregar os horários.')"
+              mensagem="Buscando horários disponíveis…"
+              (tentarNovamente)="horarios.reload()"
+            />
+            @if (horariosFuturos(); as opcoes) {
+              <div class="grid grid-cols-4 gap-2 lg:grid-cols-6">
+                @for (horario of opcoes; track horario.inicio) {
+                  <button
+                    type="button"
+                    [disabled]="enviando()"
+                    [attr.aria-pressed]="horarioSelecionado()?.inicio === horario.inicio"
+                    (click)="selecionarHorario(horario.inicio)"
+                    class="h-12 cursor-pointer rounded-field border border-border bg-surface text-sm font-medium hover:border-muted aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+                  >
+                    {{ horario.hora }}
+                  </button>
+                } @empty {
+                  <p class="col-span-full text-sm text-muted" role="status">
+                    Não há horários disponíveis para essa seleção. Experimente outro dia ou
+                    barbeiro.
+                  </p>
+                }
+              </div>
+            }
+          </section>
+        }
+      </div>
+
+      <aside
+        class="flex flex-col gap-4 rounded-xl border border-border bg-panel p-5 lg:sticky lg:top-6 lg:self-start"
+      >
+        <h2 class="titulo-secao">Resumo do agendamento</h2>
+        <dl class="flex flex-col gap-2.5 text-sm">
+          <div class="flex justify-between gap-3">
+            <dt class="text-muted">Serviço</dt>
+            <dd>{{ servicoSelecionado()?.nome ?? '—' }}</dd>
+          </div>
+          <div class="flex justify-between gap-3">
+            <dt class="text-muted">Barbeiro</dt>
+            <dd>{{ barbeiroSelecionado()?.nome ?? '—' }}</dd>
+          </div>
+          <div class="flex justify-between gap-3">
+            <dt class="text-muted">Dia</dt>
+            <dd class="text-right">{{ diaSelecionado()?.rotuloCompleto ?? '—' }}</dd>
+          </div>
+          <div class="flex justify-between gap-3">
+            <dt class="text-muted">Horário</dt>
+            <dd>{{ horarioSelecionado()?.hora ?? '—' }}</dd>
+          </div>
+          @if (servicoSelecionado(); as servico) {
+            <div class="flex items-baseline justify-between gap-3 border-t border-divider pt-3">
+              <dt class="text-muted">Preço</dt>
+              <dd class="font-display text-xl">{{ servico.preco | moeda }}</dd>
+            </div>
+          }
+        </dl>
+        <div role="status" aria-live="polite" class="empty:sr-only">
+          @if (erroEnvio(); as detalhe) {
+            <p class="text-sm text-danger">{{ detalhe }}</p>
+          }
+        </div>
+        @if (barbeiroLogado()) {
+          <p class="text-sm text-muted">Somente clientes podem agendar online.</p>
+        } @else {
+          <button
+            id="confirmar-agendamento"
+            type="button"
+            [disabled]="!horarioSelecionado() || enviando()"
+            (click)="confirmar()"
+            class="botao-primario w-full"
+          >
+            {{ enviando() ? 'Confirmando…' : 'Confirmar agendamento' }}
+          </button>
+          @if (!autenticado()) {
+            <a
+              routerLink="/cadastro"
+              [queryParams]="{ redirect: '/agendar' }"
+              (click)="salvarPendente()"
+              class="botao-secundario w-full"
+              >Criar conta</a
+            >
+          }
+        }
+      </aside>
+    </div>
+  </main>
+}

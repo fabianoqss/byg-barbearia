@@ -1,1 +1,16 @@
+@let sessao = consultaSessao();
+<div role="status" aria-live="polite" class="empty:sr-only mx-auto max-w-280 px-5 py-3 text-sm">
+  @if (sessao.carregando) {
+    <p class="text-muted">Verificando sessão…</p>
+  } @else if (sessao.erro) {
+    <p class="text-danger">{{ sessao.erro }}</p>
+  }
+</div>
+@if (sessao.erro) {
+  <div class="mx-auto max-w-280 px-5 pb-3">
+    <button type="button" class="botao-secundario" (click)="consultarSessao()">
+      Verificar sessão novamente
+    </button>
+  </div>
+}
 <router-outlet />

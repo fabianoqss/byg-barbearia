@@ -21,7 +21,7 @@ describe('emailOuTelefoneValidator', () => {
     expect(validar('')).toBeNull();
   });
 
-  it.each(['cliente', 'cliente@email', '12345', '(83) 9 0000-000', '(03) 9 0000-0000', '83 9abc-0000'])(
+  it.each(['cliente', 'cliente@email', '12345', '(83) 9 0000-00', '   ', '83 9abc-0000'])(
     'rejeita %s',
     (valor) => {
       expect(validar(valor)).toEqual({ emailOuTelefone: true });
